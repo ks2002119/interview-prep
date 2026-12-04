@@ -1,0 +1,102 @@
+<h1>21. Union find (disjoint set)</h1>
+<p><em>Graphs</em></p>
+<p><strong>In one line:</strong> Track which items are connected as edges arrive; find the root, link roots.</p>
+<p><img alt="Union find (disjoint set) diagram" src="visuals/union_find.svg" /></p>
+<h2>Spot it when</h2>
+<ul>
+<li>Connectivity that grows edge by edge</li>
+<li>Detect a redundant edge (cycle) in an undirected graph</li>
+<li>Group by equivalence (accounts with shared emails, equal variables)</li>
+<li>Kruskal's minimum spanning tree</li>
+</ul>
+<h2>How it works</h2>
+<ol>
+<li><code>parent[i] = i</code> initially.</li>
+<li><code>find(x)</code>: follow parents to the root, compressing the path.</li>
+<li><code>union(a, b)</code>: find both roots; if different, attach the smaller tree under the larger.</li>
+<li>Components = n minus the number of successful unions.</li>
+</ol>
+<h2>Template (Python)</h2>
+<pre><code class="language-python">class DSU:
+    def __init__(self, n):
+        self.parent = list(range(n))
+        self.size = [1] * n
+    def find(self, x):
+        while self.parent[x] != x:
+            self.parent[x] = self.parent[self.parent[x]]   # path halving
+            x = self.parent[x]
+        return x
+    def union(self, a, b):
+        ra, rb = self.find(a), self.find(b)
+        if ra == rb:
+            return False                 # already connected: a cycle edge
+        if self.size[ra] &lt; self.size[rb]:
+            ra, rb = rb, ra
+        self.parent[rb] = ra
+        self.size[ra] += self.size[rb]
+        return True
+</code></pre>
+<p><strong>Cost:</strong> Near O(1) amortised per operation (inverse Ackermann) with both optimisations.</p>
+<h2>Traps</h2>
+<ul>
+<li>Compare roots, never raw parents.</li>
+<li>Union find can't easily delete edges; process offline in reverse if needed.</li>
+</ul>
+<h2>Problems (9)</h2>
+<p>0 taught in the course, 1 from the course's bonus list, 8 extra practice. Work them top to bottom.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Problem</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">990</td>
+<td><a href="https://leetcode.com/problems/satisfiability-of-equality-equations/" target="_blank" rel="noopener">Satisfiability of Equality Equations</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">547</td>
+<td><a href="https://leetcode.com/problems/number-of-provinces/" target="_blank" rel="noopener">Number of Provinces</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">684</td>
+<td><a href="https://leetcode.com/problems/redundant-connection/" target="_blank" rel="noopener">Redundant Connection</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">721</td>
+<td><a href="https://leetcode.com/problems/accounts-merge/" target="_blank" rel="noopener">Accounts Merge</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1971</td>
+<td><a href="https://leetcode.com/problems/find-if-path-exists-in-graph/" target="_blank" rel="noopener">Find if Path Exists in Graph</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1319</td>
+<td><a href="https://leetcode.com/problems/number-of-operations-to-make-network-connected/" target="_blank" rel="noopener">Number of Operations to Make Network Connected</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">839</td>
+<td><a href="https://leetcode.com/problems/similar-string-groups/" target="_blank" rel="noopener">Similar String Groups</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1584</td>
+<td><a href="https://leetcode.com/problems/min-cost-to-connect-all-points/" target="_blank" rel="noopener">Min Cost to Connect All Points</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">952</td>
+<td><a href="https://leetcode.com/problems/largest-component-size-by-common-factor/" target="_blank" rel="noopener">Largest Component Size by Common Factor</a></td>
+<td>Extra practice</td>
+</tr>
+</tbody>
+</table></div>

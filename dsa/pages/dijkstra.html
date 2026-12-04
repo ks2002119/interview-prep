@@ -1,0 +1,97 @@
+<h1>22. Dijkstra's shortest path</h1>
+<p><em>Graphs</em></p>
+<p><strong>In one line:</strong> Weighted shortest paths with non-negative weights: always settle the closest unsettled node next.</p>
+<p><img alt="Dijkstra's shortest path diagram" src="visuals/dijkstra.svg" /></p>
+<h2>Spot it when</h2>
+<ul>
+<li>Shortest path where edges have different non-negative costs</li>
+<li>Network delay, cheapest route, minimum effort</li>
+<li>Grid where moving costs vary per cell</li>
+</ul>
+<h2>How it works</h2>
+<ol>
+<li><code>dist[start] = 0</code>; heap = [(0, start)].</li>
+<li>Pop the smallest (d, u). If d &gt; dist[u], it is stale: skip.</li>
+<li>Relax each edge (u, v, w): if d + w &lt; dist[v], update and push.</li>
+<li>Extra limits (at most k stops)? Add them to the state or use Bellman-Ford.</li>
+</ol>
+<h2>Template (Python)</h2>
+<pre><code class="language-python">import heapq
+from collections import defaultdict
+
+def dijkstra(n, edges, src):
+    graph = defaultdict(list)
+    for u, v, w in edges:
+        graph[u].append((v, w))
+    dist = [float(&quot;inf&quot;)] * n
+    dist[src] = 0
+    heap = [(0, src)]
+    while heap:
+        d, u = heapq.heappop(heap)
+        if d &gt; dist[u]:
+            continue                     # stale entry
+        for v, w in graph[u]:
+            if d + w &lt; dist[v]:
+                dist[v] = d + w
+                heapq.heappush(heap, (dist[v], v))
+    return dist
+</code></pre>
+<p><strong>Cost:</strong> O((V + E) log V) with a binary heap.</p>
+<h2>Traps</h2>
+<ul>
+<li>Negative weights break Dijkstra: use Bellman-Ford.</li>
+<li>Cheapest Flights Within K Stops: plain Dijkstra on cost alone is wrong; track stops in the state or use Bellman-Ford with k + 1 rounds.</li>
+</ul>
+<h2>Problems (8)</h2>
+<p>0 taught in the course, 1 from the course's bonus list, 7 extra practice. Work them top to bottom.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Problem</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">787</td>
+<td><a href="https://leetcode.com/problems/cheapest-flights-within-k-stops/" target="_blank" rel="noopener">Cheapest Flights Within K Stops</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">743</td>
+<td><a href="https://leetcode.com/problems/network-delay-time/" target="_blank" rel="noopener">Network Delay Time</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1514</td>
+<td><a href="https://leetcode.com/problems/path-with-maximum-probability/" target="_blank" rel="noopener">Path with Maximum Probability</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1631</td>
+<td><a href="https://leetcode.com/problems/path-with-minimum-effort/" target="_blank" rel="noopener">Path With Minimum Effort</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1976</td>
+<td><a href="https://leetcode.com/problems/number-of-ways-to-arrive-at-destination/" target="_blank" rel="noopener">Number of Ways to Arrive at Destination</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">778</td>
+<td><a href="https://leetcode.com/problems/swim-in-rising-water/" target="_blank" rel="noopener">Swim in Rising Water</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1368</td>
+<td><a href="https://leetcode.com/problems/minimum-cost-to-make-at-least-one-valid-path-in-a-grid/" target="_blank" rel="noopener">Minimum Cost to Make at Least One Valid Path in a Grid</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">882</td>
+<td><a href="https://leetcode.com/problems/reachable-nodes-in-subdivided-graph/" target="_blank" rel="noopener">Reachable Nodes In Subdivided Graph</a></td>
+<td>Extra practice</td>
+</tr>
+</tbody>
+</table></div>

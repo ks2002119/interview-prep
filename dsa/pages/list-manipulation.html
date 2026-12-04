@@ -1,0 +1,109 @@
+<h1>10. Linked list manipulation</h1>
+<p><em>Linked lists</em></p>
+<p><strong>In one line:</strong> Dummy head nodes, splitting and merging: the bread and butter of list problems.</p>
+<p><img alt="Linked list manipulation diagram" src="visuals/dummy_node.svg" /></p>
+<h2>Spot it when</h2>
+<ul>
+<li>Remove nodes, merge lists, split odd/even, add numbers digit by digit</li>
+<li>The head itself might change</li>
+<li>Design a list (insert at index, delete at index)</li>
+</ul>
+<h2>How it works</h2>
+<ol>
+<li>Make <code>dummy = ListNode(0, head)</code> and work from <code>dummy</code>, so the head is not a special case.</li>
+<li>Merge: compare the two heads, attach the smaller to a tail pointer, advance.</li>
+<li>Split: keep separate tails for each output list and stitch them at the end.</li>
+<li>Return <code>dummy.next</code>.</li>
+</ol>
+<h2>Template (Python)</h2>
+<pre><code class="language-python">def remove_elements(head, val):
+    dummy = ListNode(0, head)
+    curr = dummy
+    while curr.next:
+        if curr.next.val == val:
+            curr.next = curr.next.next
+        else:
+            curr = curr.next
+    return dummy.next
+
+def merge_two(a, b):
+    dummy = tail = ListNode()
+    while a and b:
+        if a.val &lt;= b.val:
+            tail.next, a = a, a.next
+        else:
+            tail.next, b = b, b.next
+        tail = tail.next
+    tail.next = a or b
+    return dummy.next
+</code></pre>
+<p><strong>Cost:</strong> O(n) time, O(1) extra memory.</p>
+<h2>Traps</h2>
+<ul>
+<li>After deleting, do not advance <code>curr</code>: the new <code>curr.next</code> may also need deleting.</li>
+<li>Terminate split lists (<code>tail.next = None</code>) or you create a cycle.</li>
+<li>Copy List with Random Pointer: map old node to new node first, then wire pointers.</li>
+</ul>
+<h2>Problems (10)</h2>
+<p>0 taught in the course, 4 from the course's bonus list, 6 extra practice. Work them top to bottom.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Problem</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">203</td>
+<td><a href="https://leetcode.com/problems/remove-linked-list-elements/" target="_blank" rel="noopener">Remove Linked List Elements</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">1290</td>
+<td><a href="https://leetcode.com/problems/convert-binary-number-in-a-linked-list-to-integer/" target="_blank" rel="noopener">Convert Binary Number in a Linked List to Integer</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">328</td>
+<td><a href="https://leetcode.com/problems/odd-even-linked-list/" target="_blank" rel="noopener">Odd Even Linked List</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">707</td>
+<td><a href="https://leetcode.com/problems/design-linked-list/" target="_blank" rel="noopener">Design Linked List</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">21</td>
+<td><a href="https://leetcode.com/problems/merge-two-sorted-lists/" target="_blank" rel="noopener">Merge Two Sorted Lists</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td><a href="https://leetcode.com/problems/add-two-numbers/" target="_blank" rel="noopener">Add Two Numbers</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">86</td>
+<td><a href="https://leetcode.com/problems/partition-list/" target="_blank" rel="noopener">Partition List</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">138</td>
+<td><a href="https://leetcode.com/problems/copy-list-with-random-pointer/" target="_blank" rel="noopener">Copy List with Random Pointer</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">148</td>
+<td><a href="https://leetcode.com/problems/sort-list/" target="_blank" rel="noopener">Sort List</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">23</td>
+<td><a href="https://leetcode.com/problems/merge-k-sorted-lists/" target="_blank" rel="noopener">Merge k Sorted Lists</a></td>
+<td>Extra practice</td>
+</tr>
+</tbody>
+</table></div>

@@ -1,0 +1,207 @@
+<h1>26. Greedy</h1>
+<p><em>Greedy</em></p>
+<p><strong>In one line:</strong> Make the locally best choice at each step and never revisit it. Usually sort first.</p>
+<p><img alt="Greedy diagram" src="visuals/greedy.svg" /></p>
+<h2>Spot it when</h2>
+<ul>
+<li>Maximise or minimise a count or total with a simple obvious choice</li>
+<li>Sorting by one key makes the choice clear</li>
+<li>Assign / match / pair items (cookies to children, boats for people)</li>
+<li>Reach the end with the fewest jumps</li>
+</ul>
+<h2>How it works</h2>
+<ol>
+<li>Find the greedy choice: biggest first, smallest first, earliest finish, best ratio.</li>
+<li>Sort (or use a heap) so that choice is always at hand.</li>
+<li>Take it, update the state, repeat.</li>
+<li>Sanity-check with an exchange argument or a small counterexample before coding.</li>
+</ol>
+<h2>Template (Python)</h2>
+<pre><code class="language-python">def max_units(boxes, truck_size):     # boxes: [count, units_per_box]
+    boxes.sort(key=lambda b: -b[1])      # densest first
+    total = 0
+    for count, units in boxes:
+        take = min(count, truck_size)
+        total += take * units
+        truck_size -= take
+        if truck_size == 0:
+            break
+    return total
+
+def assign_cookies(greed, sizes):
+    greed.sort(); sizes.sort()
+    child = 0
+    for s in sizes:
+        if child &lt; len(greed) and s &gt;= greed[child]:
+            child += 1
+    return child
+</code></pre>
+<p><strong>Cost:</strong> Usually O(n log n) for the sort, then O(n).</p>
+<h2>Traps</h2>
+<ul>
+<li>Greedy is easy to believe and often wrong (coin change with arbitrary coins needs DP). Test a counterexample.</li>
+<li>Two pointers after sorting is the typical shape for pairing problems.</li>
+</ul>
+<h2>Problems (30)</h2>
+<p>4 taught in the course, 16 from the course's bonus list, 10 extra practice. Work them top to bottom.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Problem</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1323</td>
+<td><a href="https://leetcode.com/problems/maximum-69-number/" target="_blank" rel="noopener">Maximum 69 Number</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">1710</td>
+<td><a href="https://leetcode.com/problems/maximum-units-on-a-truck/" target="_blank" rel="noopener">Maximum Units on a Truck</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">1196</td>
+<td><a href="https://leetcode.com/problems/how-many-apples-can-you-put-into-the-basket/" target="_blank" rel="noopener">How Many Apples Can You Put into the Basket</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">1338</td>
+<td><a href="https://leetcode.com/problems/reduce-array-size-to-the-half/" target="_blank" rel="noopener">Reduce Array Size to The Half</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">1833</td>
+<td><a href="https://leetcode.com/problems/maximum-ice-cream-bars/" target="_blank" rel="noopener">Maximum Ice Cream Bars</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">409</td>
+<td><a href="https://leetcode.com/problems/longest-palindrome/" target="_blank" rel="noopener">Longest Palindrome</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">455</td>
+<td><a href="https://leetcode.com/problems/assign-cookies/" target="_blank" rel="noopener">Assign Cookies</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">1005</td>
+<td><a href="https://leetcode.com/problems/maximize-sum-of-array-after-k-negations/" target="_blank" rel="noopener">Maximize Sum Of Array After K Negations</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">2410</td>
+<td><a href="https://leetcode.com/problems/maximum-matching-of-players-with-trainers/" target="_blank" rel="noopener">Maximum Matching of Players With Trainers</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">1663</td>
+<td><a href="https://leetcode.com/problems/smallest-string-with-a-given-numeric-value/" target="_blank" rel="noopener">Smallest String With A Given Numeric Value</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">2486</td>
+<td><a href="https://leetcode.com/problems/append-characters-to-string-to-make-subsequence/" target="_blank" rel="noopener">Append Characters to String to Make Subsequence</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">2405</td>
+<td><a href="https://leetcode.com/problems/optimal-partition-of-string/" target="_blank" rel="noopener">Optimal Partition of String</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">11</td>
+<td><a href="https://leetcode.com/problems/container-with-most-water/" target="_blank" rel="noopener">Container With Most Water</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">2384</td>
+<td><a href="https://leetcode.com/problems/largest-palindromic-number/" target="_blank" rel="noopener">Largest Palindromic Number</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">2178</td>
+<td><a href="https://leetcode.com/problems/maximum-split-of-positive-even-integers/" target="_blank" rel="noopener">Maximum Split of Positive Even Integers</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">2139</td>
+<td><a href="https://leetcode.com/problems/minimum-moves-to-reach-target-score/" target="_blank" rel="noopener">Minimum Moves to Reach Target Score</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">2457</td>
+<td><a href="https://leetcode.com/problems/minimum-addition-to-make-integer-beautiful/" target="_blank" rel="noopener">Minimum Addition to Make Integer Beautiful</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">1024</td>
+<td><a href="https://leetcode.com/problems/video-stitching/" target="_blank" rel="noopener">Video Stitching</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">2136</td>
+<td><a href="https://leetcode.com/problems/earliest-possible-day-of-full-bloom/" target="_blank" rel="noopener">Earliest Possible Day of Full Bloom</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">1326</td>
+<td><a href="https://leetcode.com/problems/minimum-number-of-taps-to-open-to-water-a-garden/" target="_blank" rel="noopener">Minimum Number of Taps to Open to Water a Garden</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">2294</td>
+<td><a href="https://leetcode.com/problems/partition-array-such-that-maximum-difference-is-k/" target="_blank" rel="noopener">Partition Array Such That Maximum Difference Is K</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">881</td>
+<td><a href="https://leetcode.com/problems/boats-to-save-people/" target="_blank" rel="noopener">Boats to Save People</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1029</td>
+<td><a href="https://leetcode.com/problems/two-city-scheduling/" target="_blank" rel="noopener">Two City Scheduling</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">55</td>
+<td><a href="https://leetcode.com/problems/jump-game/" target="_blank" rel="noopener">Jump Game</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">45</td>
+<td><a href="https://leetcode.com/problems/jump-game-ii/" target="_blank" rel="noopener">Jump Game II</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">134</td>
+<td><a href="https://leetcode.com/problems/gas-station/" target="_blank" rel="noopener">Gas Station</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">763</td>
+<td><a href="https://leetcode.com/problems/partition-labels/" target="_blank" rel="noopener">Partition Labels</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">846</td>
+<td><a href="https://leetcode.com/problems/hand-of-straights/" target="_blank" rel="noopener">Hand of Straights</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">135</td>
+<td><a href="https://leetcode.com/problems/candy/" target="_blank" rel="noopener">Candy</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">402</td>
+<td><a href="https://leetcode.com/problems/remove-k-digits/" target="_blank" rel="noopener">Remove K Digits</a></td>
+<td>Extra practice</td>
+</tr>
+</tbody>
+</table></div>

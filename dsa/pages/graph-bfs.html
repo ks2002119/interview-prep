@@ -1,0 +1,116 @@
+<h1>18. Graphs: BFS and shortest path</h1>
+<p><em>Graphs</em></p>
+<p><strong>In one line:</strong> Expand in rings from the start; in an unweighted graph the first time you reach a node is its shortest distance.</p>
+<p><img alt="Graphs: BFS and shortest path diagram" src="visuals/graph_bfs.svg" /></p>
+<h2>Spot it when</h2>
+<ul>
+<li>Shortest path / fewest steps with equal edge costs</li>
+<li>Nearest exit, minimum moves</li>
+<li>Spreading processes: rotting oranges, fire, infection (multi-source)</li>
+<li>Distance from every cell to the nearest X</li>
+</ul>
+<h2>How it works</h2>
+<ol>
+<li>Queue the start (or every source for multi-source) with distance 0; mark seen.</li>
+<li>Pop a node; for each unseen neighbour, mark seen, push with distance + 1.</li>
+<li>Return when you pop (or push) the target.</li>
+<li>Extra state (keys held, obstacles left)? Make it part of the node: <code>(r, c, k)</code>.</li>
+</ol>
+<h2>Template (Python)</h2>
+<pre><code class="language-python">from collections import deque
+
+def shortest_path(grid, start, target):
+    R, C = len(grid), len(grid[0])
+    q = deque([(start, 0)])
+    seen = {start}
+    while q:
+        (r, c), d = q.popleft()
+        if (r, c) == target:
+            return d
+        for dr, dc in ((1,0), (-1,0), (0,1), (0,-1)):
+            nr, nc = r + dr, c + dc
+            if 0 &lt;= nr &lt; R and 0 &lt;= nc &lt; C and grid[nr][nc] == 0 and (nr, nc) not in seen:
+                seen.add((nr, nc))       # mark on push
+                q.append(((nr, nc), d + 1))
+    return -1
+</code></pre>
+<p><strong>Cost:</strong> O(V + E) time and memory. With extra state, multiply by the number of state values.</p>
+<h2>Traps</h2>
+<ul>
+<li>BFS only gives shortest paths when every edge costs the same; weighted edges need Dijkstra (0/1 weights: 0-1 BFS).</li>
+<li>Mark seen on push, not on pop.</li>
+<li>Multi-source: start with all sources in the queue, not one BFS per source.</li>
+</ul>
+<h2>Problems (12)</h2>
+<p>2 taught in the course, 1 from the course's bonus list, 9 extra practice. Work them top to bottom.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Problem</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1926</td>
+<td><a href="https://leetcode.com/problems/nearest-exit-from-entrance-in-maze/" target="_blank" rel="noopener">Nearest Exit from Entrance in Maze</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">909</td>
+<td><a href="https://leetcode.com/problems/snakes-and-ladders/" target="_blank" rel="noopener">Snakes and Ladders</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">994</td>
+<td><a href="https://leetcode.com/problems/rotting-oranges/" target="_blank" rel="noopener">Rotting Oranges</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">1091</td>
+<td><a href="https://leetcode.com/problems/shortest-path-in-binary-matrix/" target="_blank" rel="noopener">Shortest Path in Binary Matrix</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">542</td>
+<td><a href="https://leetcode.com/problems/01-matrix/" target="_blank" rel="noopener">01 Matrix</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1129</td>
+<td><a href="https://leetcode.com/problems/shortest-path-with-alternating-colors/" target="_blank" rel="noopener">Shortest Path with Alternating Colors</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1293</td>
+<td><a href="https://leetcode.com/problems/shortest-path-in-a-grid-with-obstacles-elimination/" target="_blank" rel="noopener">Shortest Path in a Grid with Obstacles Elimination</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">286</td>
+<td><a href="https://leetcode.com/problems/walls-and-gates/" target="_blank" rel="noopener">Walls and Gates</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">934</td>
+<td><a href="https://leetcode.com/problems/shortest-bridge/" target="_blank" rel="noopener">Shortest Bridge</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1162</td>
+<td><a href="https://leetcode.com/problems/as-far-from-land-as-possible/" target="_blank" rel="noopener">As Far from Land as Possible</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">815</td>
+<td><a href="https://leetcode.com/problems/bus-routes/" target="_blank" rel="noopener">Bus Routes</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">864</td>
+<td><a href="https://leetcode.com/problems/shortest-path-to-get-all-keys/" target="_blank" rel="noopener">Shortest Path to Get All Keys</a></td>
+<td>Extra practice</td>
+</tr>
+</tbody>
+</table></div>

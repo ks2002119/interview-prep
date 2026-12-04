@@ -1,0 +1,113 @@
+<h1>27. Intervals</h1>
+<p><em>Greedy</em></p>
+<p><strong>In one line:</strong> Sort by start (or end), then sweep once, merging or counting overlaps.</p>
+<p><img alt="Intervals diagram" src="visuals/intervals.svg" /></p>
+<h2>Spot it when</h2>
+<ul>
+<li>Merge overlapping ranges, insert a new range</li>
+<li>Meeting rooms: can one person attend all? how many rooms?</li>
+<li>Remove the fewest intervals to stop overlaps</li>
+<li>Intersections of two interval lists</li>
+</ul>
+<h2>How it works</h2>
+<ol>
+<li>Merge / insert: sort by start; extend the last merged interval when the next one overlaps.</li>
+<li>Max non-overlapping (or fewest removals): sort by END and greedily keep the earliest finishing.</li>
+<li>Rooms needed: sort starts and ends separately (or sweep +1/-1 events), track the running maximum.</li>
+<li>Two lists: two pointers; the intersection is [max(starts), min(ends)] when valid.</li>
+</ol>
+<h2>Template (Python)</h2>
+<pre><code class="language-python">def merge(intervals):
+    intervals.sort()
+    out = []
+    for s, e in intervals:
+        if out and s &lt;= out[-1][1]:
+            out[-1][1] = max(out[-1][1], e)
+        else:
+            out.append([s, e])
+    return out
+
+def erase_overlap(intervals):          # fewest removals
+    intervals.sort(key=lambda x: x[1])
+    removed, end = 0, float(&quot;-inf&quot;)
+    for s, e in intervals:
+        if s &gt;= end:
+            end = e
+        else:
+            removed += 1
+    return removed
+</code></pre>
+<p><strong>Cost:</strong> O(n log n) for the sort, O(n) for the sweep.</p>
+<h2>Traps</h2>
+<ul>
+<li>Decide whether touching endpoints ([1,2] and [2,3]) overlap: problems differ.</li>
+<li>Sorting by start vs end is the whole trick; pick based on the goal (merge vs keep max).</li>
+</ul>
+<h2>Problems (11)</h2>
+<p>1 taught in the course, 0 from the course's bonus list, 10 extra practice. Work them top to bottom.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Problem</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">57</td>
+<td><a href="https://leetcode.com/problems/insert-interval/" target="_blank" rel="noopener">Insert Interval</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">56</td>
+<td><a href="https://leetcode.com/problems/merge-intervals/" target="_blank" rel="noopener">Merge Intervals</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">252</td>
+<td><a href="https://leetcode.com/problems/meeting-rooms/" target="_blank" rel="noopener">Meeting Rooms</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">253</td>
+<td><a href="https://leetcode.com/problems/meeting-rooms-ii/" target="_blank" rel="noopener">Meeting Rooms II</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">435</td>
+<td><a href="https://leetcode.com/problems/non-overlapping-intervals/" target="_blank" rel="noopener">Non-overlapping Intervals</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">452</td>
+<td><a href="https://leetcode.com/problems/minimum-number-of-arrows-to-burst-balloons/" target="_blank" rel="noopener">Minimum Number of Arrows to Burst Balloons</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">986</td>
+<td><a href="https://leetcode.com/problems/interval-list-intersections/" target="_blank" rel="noopener">Interval List Intersections</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1288</td>
+<td><a href="https://leetcode.com/problems/remove-covered-intervals/" target="_blank" rel="noopener">Remove Covered Intervals</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">759</td>
+<td><a href="https://leetcode.com/problems/employee-free-time/" target="_blank" rel="noopener">Employee Free Time</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">2402</td>
+<td><a href="https://leetcode.com/problems/meeting-rooms-iii/" target="_blank" rel="noopener">Meeting Rooms III</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1851</td>
+<td><a href="https://leetcode.com/problems/minimum-interval-to-include-each-query/" target="_blank" rel="noopener">Minimum Interval to Include Each Query</a></td>
+<td>Extra practice</td>
+</tr>
+</tbody>
+</table></div>

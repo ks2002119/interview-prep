@@ -1,0 +1,129 @@
+<h1>5. Hashing: checking for existence</h1>
+<p><em>Hashing</em></p>
+<p><strong>In one line:</strong> A set or map answers "have I seen this?" in O(1), turning nested loops into one pass.</p>
+<p><img alt="Hashing: checking for existence diagram" src="visuals/hash_existence.svg" /></p>
+<h2>Spot it when</h2>
+<ul>
+<li>"Does X exist", duplicates, first repeat</li>
+<li>Pairs that combine to a target (complement lookup)</li>
+<li>Fast membership test against a list of banned, valid or visited items</li>
+</ul>
+<h2>How it works</h2>
+<ol>
+<li>Walk the input once.</li>
+<li>For each item, check the set or map for what you need (the item itself, or its complement).</li>
+<li>Then insert the current item so later items can find it.</li>
+<li>Store an index or count as the map value when the answer needs more than yes or no.</li>
+</ol>
+<h2>Template (Python)</h2>
+<pre><code class="language-python">def two_sum(nums, target):
+    seen = {}                            # value -&gt; index
+    for i, x in enumerate(nums):
+        if target - x in seen:
+            return seen[target - x], i
+        seen[x] = i
+    return None
+
+def has_duplicate(nums):
+    seen = set()
+    for x in nums:
+        if x in seen:
+            return True
+        seen.add(x)
+    return False
+</code></pre>
+<p><strong>Cost:</strong> O(n) time on average, O(n) memory. Worst case O(n) per lookup with bad hashing, rarely relevant in interviews.</p>
+<h2>Traps</h2>
+<ul>
+<li>Check before you insert, or an element pairs with itself.</li>
+<li>Lists are not hashable in Python: use tuples (or a string key) for compound keys.</li>
+<li>For a fixed small alphabet a 26-length array is a faster, clearer "map".</li>
+</ul>
+<h2>Problems (15)</h2>
+<p>3 taught in the course, 3 from the course's bonus list, 9 extra practice. Work them top to bottom.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Problem</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1832</td>
+<td><a href="https://leetcode.com/problems/check-if-the-sentence-is-pangram/" target="_blank" rel="noopener">Check if the Sentence Is Pangram</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">268</td>
+<td><a href="https://leetcode.com/problems/missing-number/" target="_blank" rel="noopener">Missing Number</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">1426</td>
+<td><a href="https://leetcode.com/problems/counting-elements/" target="_blank" rel="noopener">Counting Elements</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">217</td>
+<td><a href="https://leetcode.com/problems/contains-duplicate/" target="_blank" rel="noopener">Contains Duplicate</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">1436</td>
+<td><a href="https://leetcode.com/problems/destination-city/" target="_blank" rel="noopener">Destination City</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">1496</td>
+<td><a href="https://leetcode.com/problems/path-crossing/" target="_blank" rel="noopener">Path Crossing</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td><a href="https://leetcode.com/problems/two-sum/" target="_blank" rel="noopener">Two Sum</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">2351</td>
+<td><a href="https://leetcode.com/problems/first-letter-to-appear-twice/" target="_blank" rel="noopener">First Letter to Appear Twice</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">219</td>
+<td><a href="https://leetcode.com/problems/contains-duplicate-ii/" target="_blank" rel="noopener">Contains Duplicate II</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">349</td>
+<td><a href="https://leetcode.com/problems/intersection-of-two-arrays/" target="_blank" rel="noopener">Intersection of Two Arrays</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">2248</td>
+<td><a href="https://leetcode.com/problems/intersection-of-multiple-arrays/" target="_blank" rel="noopener">Intersection of Multiple Arrays</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">771</td>
+<td><a href="https://leetcode.com/problems/jewels-and-stones/" target="_blank" rel="noopener">Jewels and Stones</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">128</td>
+<td><a href="https://leetcode.com/problems/longest-consecutive-sequence/" target="_blank" rel="noopener">Longest Consecutive Sequence</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">36</td>
+<td><a href="https://leetcode.com/problems/valid-sudoku/" target="_blank" rel="noopener">Valid Sudoku</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">380</td>
+<td><a href="https://leetcode.com/problems/insert-delete-getrandom-o1/" target="_blank" rel="noopener">Insert Delete GetRandom O(1)</a></td>
+<td>Extra practice</td>
+</tr>
+</tbody>
+</table></div>

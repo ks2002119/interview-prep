@@ -1,0 +1,162 @@
+<h1>1. Two pointers</h1>
+<p><em>Arrays and strings</em></p>
+<p><strong>In one line:</strong> Two indexes walk the input so each step rules out work. One pass, O(1) extra memory.</p>
+<p><img alt="Two pointers diagram" src="visuals/two_pointers.svg" /></p>
+<h2>Spot it when</h2>
+<ul>
+<li>Input is sorted, or you can sort it</li>
+<li>Pair or triple that meets a target (sum, difference)</li>
+<li>Compare from both ends: palindromes, reversing in place</li>
+<li>Two sorted inputs to merge or intersect</li>
+<li>Remove or move elements in place</li>
+</ul>
+<h2>How it works</h2>
+<ol>
+<li>Opposite ends: <code>left = 0</code>, <code>right = n - 1</code>. Move the pointer whose move can improve the answer.</li>
+<li>Two inputs: one pointer per input. Each step consumes the smaller head.</li>
+<li>Same direction (read/write): <code>write</code> marks where the next kept element goes; <code>read</code> scans.</li>
+<li>Stop when the pointers cross or one input runs out.</li>
+</ol>
+<h2>Template (Python)</h2>
+<pre><code class="language-python">def pair_with_sum(nums, target):       # nums is sorted
+    left, right = 0, len(nums) - 1
+    while left &lt; right:
+        s = nums[left] + nums[right]
+        if s == target:
+            return left, right
+        if s &lt; target:
+            left += 1        # need a bigger sum
+        else:
+            right -= 1       # need a smaller sum
+    return None
+
+def merge(a, b):                         # two sorted inputs
+    i = j = 0
+    out = []
+    while i &lt; len(a) and j &lt; len(b):
+        if a[i] &lt;= b[j]:
+            out.append(a[i]); i += 1
+        else:
+            out.append(b[j]); j += 1
+    return out + a[i:] + b[j:]
+</code></pre>
+<p><strong>Cost:</strong> O(n) time, O(1) extra memory (O(n log n) if you sort first).</p>
+<h2>Traps</h2>
+<ul>
+<li>Sorting loses original indexes: store (value, index) pairs if the answer needs indexes.</li>
+<li>3Sum: skip duplicate values after moving a pointer, or you emit duplicate triples.</li>
+<li>Use <code>left &lt; right</code> for pairs; <code>&lt;=</code> only when a single middle element is meaningful.</li>
+</ul>
+<h2>Problems (20)</h2>
+<p>2 taught in the course, 5 from the course's bonus list, 13 extra practice. Work them top to bottom.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Problem</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">344</td>
+<td><a href="https://leetcode.com/problems/reverse-string/" target="_blank" rel="noopener">Reverse String</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">977</td>
+<td><a href="https://leetcode.com/problems/squares-of-a-sorted-array/" target="_blank" rel="noopener">Squares of a Sorted Array</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">557</td>
+<td><a href="https://leetcode.com/problems/reverse-words-in-a-string-iii/" target="_blank" rel="noopener">Reverse Words in a String III</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">917</td>
+<td><a href="https://leetcode.com/problems/reverse-only-letters/" target="_blank" rel="noopener">Reverse Only Letters</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">2540</td>
+<td><a href="https://leetcode.com/problems/minimum-common-value/" target="_blank" rel="noopener">Minimum Common Value</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">283</td>
+<td><a href="https://leetcode.com/problems/move-zeroes/" target="_blank" rel="noopener">Move Zeroes</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">2000</td>
+<td><a href="https://leetcode.com/problems/reverse-prefix-of-word/" target="_blank" rel="noopener">Reverse Prefix of Word</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">125</td>
+<td><a href="https://leetcode.com/problems/valid-palindrome/" target="_blank" rel="noopener">Valid Palindrome</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">167</td>
+<td><a href="https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/" target="_blank" rel="noopener">Two Sum II - Input Array Is Sorted</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">392</td>
+<td><a href="https://leetcode.com/problems/is-subsequence/" target="_blank" rel="noopener">Is Subsequence</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">88</td>
+<td><a href="https://leetcode.com/problems/merge-sorted-array/" target="_blank" rel="noopener">Merge Sorted Array</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">26</td>
+<td><a href="https://leetcode.com/problems/remove-duplicates-from-sorted-array/" target="_blank" rel="noopener">Remove Duplicates from Sorted Array</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">27</td>
+<td><a href="https://leetcode.com/problems/remove-element/" target="_blank" rel="noopener">Remove Element</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">75</td>
+<td><a href="https://leetcode.com/problems/sort-colors/" target="_blank" rel="noopener">Sort Colors</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">11</td>
+<td><a href="https://leetcode.com/problems/container-with-most-water/" target="_blank" rel="noopener">Container With Most Water</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">15</td>
+<td><a href="https://leetcode.com/problems/3sum/" target="_blank" rel="noopener">3Sum</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">16</td>
+<td><a href="https://leetcode.com/problems/3sum-closest/" target="_blank" rel="noopener">3Sum Closest</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">18</td>
+<td><a href="https://leetcode.com/problems/4sum/" target="_blank" rel="noopener">4Sum</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">680</td>
+<td><a href="https://leetcode.com/problems/valid-palindrome-ii/" target="_blank" rel="noopener">Valid Palindrome II</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">42</td>
+<td><a href="https://leetcode.com/problems/trapping-rain-water/" target="_blank" rel="noopener">Trapping Rain Water</a></td>
+<td>Extra practice</td>
+</tr>
+</tbody>
+</table></div>

@@ -1,0 +1,173 @@
+<h1>32. Dynamic programming: 1D</h1>
+<p><em>Dynamic programming</em></p>
+<p><strong>In one line:</strong> The answer for i is built from a few smaller answers. Store each once instead of recomputing.</p>
+<p><img alt="Dynamic programming: 1D diagram" src="visuals/dp_1d.svg" /></p>
+<h2>Spot it when</h2>
+<ul>
+<li>Count the ways, or find the min / max cost, to reach position i</li>
+<li>Choices at each step that affect the future (rob or skip)</li>
+<li>Brute-force recursion repeats the same subproblems</li>
+<li>Greedy fails on a small counterexample</li>
+</ul>
+<h2>How it works</h2>
+<ol>
+<li>State: define <code>dp[i]</code> in words ("min cost to reach step i").</li>
+<li>Recurrence: how <code>dp[i]</code> depends on earlier entries.</li>
+<li>Base cases.</li>
+<li>Order: compute in an order where dependencies are ready (or memoise recursion).</li>
+<li>Space: if only the last one or two values are used, keep just those.</li>
+</ol>
+<h2>Template (Python)</h2>
+<pre><code class="language-python">from functools import cache
+
+def min_cost_climbing(cost):              # bottom-up
+    n = len(cost)
+    dp = [0] * (n + 1)                   # dp[i]: min cost to stand on step i
+    for i in range(2, n + 1):
+        dp[i] = min(dp[i - 1] + cost[i - 1], dp[i - 2] + cost[i - 2])
+    return dp[n]
+
+def coin_change(coins, amount):          # top-down
+    @cache
+    def best(rem):
+        if rem == 0: return 0
+        if rem &lt; 0:  return float(&quot;inf&quot;)
+        return 1 + min(best(rem - c) for c in coins)
+    ans = best(amount)
+    return -1 if ans == float(&quot;inf&quot;) else ans
+</code></pre>
+<p><strong>Cost:</strong> States x transitions. Usually O(n) or O(n x k) time; O(n) memory, often reducible to O(1).</p>
+<h2>Traps</h2>
+<ul>
+<li>Write the state definition in words first; most bugs come from a vague state.</li>
+<li>Coin change counts: loop coins outside amounts for combinations, inside for permutations.</li>
+<li>Deep top-down recursion can hit Python's limit; go bottom-up for n around 10^4+.</li>
+</ul>
+<h2>Problems (23)</h2>
+<p>3 taught in the course, 11 from the course's bonus list, 9 extra practice. Work them top to bottom.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Problem</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">70</td>
+<td><a href="https://leetcode.com/problems/climbing-stairs/" target="_blank" rel="noopener">Climbing Stairs</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">746</td>
+<td><a href="https://leetcode.com/problems/min-cost-climbing-stairs/" target="_blank" rel="noopener">Min Cost Climbing Stairs</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">322</td>
+<td><a href="https://leetcode.com/problems/coin-change/" target="_blank" rel="noopener">Coin Change</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">1137</td>
+<td><a href="https://leetcode.com/problems/n-th-tribonacci-number/" target="_blank" rel="noopener">N-th Tribonacci Number</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">118</td>
+<td><a href="https://leetcode.com/problems/pascals-triangle/" target="_blank" rel="noopener">Pascal's Triangle</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">494</td>
+<td><a href="https://leetcode.com/problems/target-sum/" target="_blank" rel="noopener">Target Sum</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">213</td>
+<td><a href="https://leetcode.com/problems/house-robber-ii/" target="_blank" rel="noopener">House Robber II</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">1218</td>
+<td><a href="https://leetcode.com/problems/longest-arithmetic-subsequence-of-given-difference/" target="_blank" rel="noopener">Longest Arithmetic Subsequence of Given Difference</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">518</td>
+<td><a href="https://leetcode.com/problems/coin-change-ii/" target="_blank" rel="noopener">Coin Change II</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">139</td>
+<td><a href="https://leetcode.com/problems/word-break/" target="_blank" rel="noopener">Word Break</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">337</td>
+<td><a href="https://leetcode.com/problems/house-robber-iii/" target="_blank" rel="noopener">House Robber III</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">1155</td>
+<td><a href="https://leetcode.com/problems/number-of-dice-rolls-with-target-sum/" target="_blank" rel="noopener">Number of Dice Rolls With Target Sum</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">1027</td>
+<td><a href="https://leetcode.com/problems/longest-arithmetic-subsequence/" target="_blank" rel="noopener">Longest Arithmetic Subsequence</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">368</td>
+<td><a href="https://leetcode.com/problems/largest-divisible-subset/" target="_blank" rel="noopener">Largest Divisible Subset</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">198</td>
+<td><a href="https://leetcode.com/problems/house-robber/" target="_blank" rel="noopener">House Robber</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">2140</td>
+<td><a href="https://leetcode.com/problems/solving-questions-with-brainpower/" target="_blank" rel="noopener">Solving Questions With Brainpower</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">91</td>
+<td><a href="https://leetcode.com/problems/decode-ways/" target="_blank" rel="noopener">Decode Ways</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">300</td>
+<td><a href="https://leetcode.com/problems/longest-increasing-subsequence/" target="_blank" rel="noopener">Longest Increasing Subsequence</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">53</td>
+<td><a href="https://leetcode.com/problems/maximum-subarray/" target="_blank" rel="noopener">Maximum Subarray</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">152</td>
+<td><a href="https://leetcode.com/problems/maximum-product-subarray/" target="_blank" rel="noopener">Maximum Product Subarray</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">279</td>
+<td><a href="https://leetcode.com/problems/perfect-squares/" target="_blank" rel="noopener">Perfect Squares</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">377</td>
+<td><a href="https://leetcode.com/problems/combination-sum-iv/" target="_blank" rel="noopener">Combination Sum IV</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1235</td>
+<td><a href="https://leetcode.com/problems/maximum-profit-in-job-scheduling/" target="_blank" rel="noopener">Maximum Profit in Job Scheduling</a></td>
+<td>Extra practice</td>
+</tr>
+</tbody>
+</table></div>

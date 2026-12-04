@@ -1,0 +1,104 @@
+<h1>36. Tries</h1>
+<p><em>Bonus techniques</em></p>
+<p><strong>In one line:</strong> A tree keyed by characters. Shared prefixes share a path, so prefix queries cost O(length).</p>
+<p><img alt="Tries diagram" src="visuals/trie.svg" /></p>
+<h2>Spot it when</h2>
+<ul>
+<li>Autocomplete, prefix search, "starts with"</li>
+<li>Many words searched against one board or stream</li>
+<li>Replace words by their shortest root</li>
+<li>Maximum XOR of two numbers (binary trie)</li>
+</ul>
+<h2>How it works</h2>
+<ol>
+<li>Each node: <code>children</code> dict and an <code>end</code> flag (or a count).</li>
+<li>Insert: walk/create one node per character; mark the last node as end.</li>
+<li>Search: walk; fail on a missing child; check <code>end</code> for whole words.</li>
+<li>Store extra data on nodes (top suggestions, prefix counts) when queries need it.</li>
+</ol>
+<h2>Template (Python)</h2>
+<pre><code class="language-python">class Trie:
+    def __init__(self):
+        self.root = {}
+    def insert(self, word):
+        node = self.root
+        for ch in word:
+            node = node.setdefault(ch, {})
+        node[&quot;$&quot;] = True                 # end of word
+    def _walk(self, s):
+        node = self.root
+        for ch in s:
+            if ch not in node:
+                return None
+            node = node[ch]
+        return node
+    def search(self, word):
+        node = self._walk(word)
+        return node is not None and &quot;$&quot; in node
+    def starts_with(self, prefix):
+        return self._walk(prefix) is not None
+</code></pre>
+<p><strong>Cost:</strong> O(L) per insert or lookup; memory O(total characters stored).</p>
+<h2>Traps</h2>
+<ul>
+<li>Mark the end of each word: "app" and "apple" share a path.</li>
+<li>Word Search II: remove found words from the trie to avoid duplicates and speed up.</li>
+</ul>
+<h2>Problems (9)</h2>
+<p>1 taught in the course, 0 from the course's bonus list, 8 extra practice. Work them top to bottom.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Problem</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">208</td>
+<td><a href="https://leetcode.com/problems/implement-trie-prefix-tree/" target="_blank" rel="noopener">Implement Trie (Prefix Tree)</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">211</td>
+<td><a href="https://leetcode.com/problems/design-add-and-search-words-data-structure/" target="_blank" rel="noopener">Design Add and Search Words Data Structure</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1268</td>
+<td><a href="https://leetcode.com/problems/search-suggestions-system/" target="_blank" rel="noopener">Search Suggestions System</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">648</td>
+<td><a href="https://leetcode.com/problems/replace-words/" target="_blank" rel="noopener">Replace Words</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">14</td>
+<td><a href="https://leetcode.com/problems/longest-common-prefix/" target="_blank" rel="noopener">Longest Common Prefix</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">2416</td>
+<td><a href="https://leetcode.com/problems/sum-of-prefix-scores-of-strings/" target="_blank" rel="noopener">Sum of Prefix Scores of Strings</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">421</td>
+<td><a href="https://leetcode.com/problems/maximum-xor-of-two-numbers-in-an-array/" target="_blank" rel="noopener">Maximum XOR of Two Numbers in an Array</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">212</td>
+<td><a href="https://leetcode.com/problems/word-search-ii/" target="_blank" rel="noopener">Word Search II</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">336</td>
+<td><a href="https://leetcode.com/problems/palindrome-pairs/" target="_blank" rel="noopener">Palindrome Pairs</a></td>
+<td>Extra practice</td>
+</tr>
+</tbody>
+</table></div>

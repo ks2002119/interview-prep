@@ -1,0 +1,143 @@
+<h1>29. Binary search on the answer</h1>
+<p><em>Binary search</em></p>
+<p><strong>In one line:</strong> When checking "can it be done with value x?" is easy and monotonic, binary search over x.</p>
+<p><img alt="Binary search on the answer diagram" src="visuals/binary_search_answer.svg" /></p>
+<h2>Spot it when</h2>
+<ul>
+<li>"Minimum maximum" or "maximum minimum" wording</li>
+<li>Smallest speed / capacity / days that works</li>
+<li>A check(x) that is false, false, ..., true, true (or the reverse)</li>
+<li>Answer range is huge (up to 10^9)</li>
+</ul>
+<h2>How it works</h2>
+<ol>
+<li>Find the range of possible answers [lo, hi].</li>
+<li>Write <code>check(x)</code>: can we succeed with x? Usually a greedy O(n) pass.</li>
+<li>Binary search for the first x where check is true (or last where it is true).</li>
+<li>Total cost: O(n log(range)).</li>
+</ol>
+<h2>Template (Python)</h2>
+<pre><code class="language-python">def min_feasible(lo, hi, check):        # first x in [lo, hi] with check(x) True
+    while lo &lt; hi:
+        mid = (lo + hi) // 2
+        if check(mid):
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+
+import math
+def min_eating_speed(piles, h):
+    return min_feasible(1, max(piles),
+                        lambda k: sum(math.ceil(p / k) for p in piles) &lt;= h)
+</code></pre>
+<p><strong>Cost:</strong> O(log(range) x cost of check).</p>
+<h2>Traps</h2>
+<ul>
+<li>Make sure check is monotonic, or binary search returns garbage.</li>
+<li>For "maximise the minimum", search for the last true: flip the comparisons (or negate).</li>
+<li>Use integer ceil <code>(p + k - 1) // k</code> to avoid float issues.</li>
+</ul>
+<h2>Problems (18)</h2>
+<p>3 taught in the course, 8 from the course's bonus list, 7 extra practice. Work them top to bottom.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Problem</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1283</td>
+<td><a href="https://leetcode.com/problems/find-the-smallest-divisor-given-a-threshold/" target="_blank" rel="noopener">Find the Smallest Divisor Given a Threshold</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">1231</td>
+<td><a href="https://leetcode.com/problems/divide-chocolate/" target="_blank" rel="noopener">Divide Chocolate</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">410</td>
+<td><a href="https://leetcode.com/problems/split-array-largest-sum/" target="_blank" rel="noopener">Split Array Largest Sum</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">2187</td>
+<td><a href="https://leetcode.com/problems/minimum-time-to-complete-trips/" target="_blank" rel="noopener">Minimum Time to Complete Trips</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">2226</td>
+<td><a href="https://leetcode.com/problems/maximum-candies-allocated-to-k-children/" target="_blank" rel="noopener">Maximum Candies Allocated to K Children</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">2517</td>
+<td><a href="https://leetcode.com/problems/maximum-tastiness-of-candy-basket/" target="_blank" rel="noopener">Maximum Tastiness of Candy Basket</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">2141</td>
+<td><a href="https://leetcode.com/problems/maximum-running-time-of-n-computers/" target="_blank" rel="noopener">Maximum Running Time of N Computers</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">1482</td>
+<td><a href="https://leetcode.com/problems/minimum-number-of-days-to-make-m-bouquets/" target="_blank" rel="noopener">Minimum Number of Days to Make m Bouquets</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">778</td>
+<td><a href="https://leetcode.com/problems/swim-in-rising-water/" target="_blank" rel="noopener">Swim in Rising Water</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">1970</td>
+<td><a href="https://leetcode.com/problems/last-day-where-you-can-still-cross/" target="_blank" rel="noopener">Last Day Where You Can Still Cross</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">2258</td>
+<td><a href="https://leetcode.com/problems/escape-the-spreading-fire/" target="_blank" rel="noopener">Escape the Spreading Fire</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">875</td>
+<td><a href="https://leetcode.com/problems/koko-eating-bananas/" target="_blank" rel="noopener">Koko Eating Bananas</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1011</td>
+<td><a href="https://leetcode.com/problems/capacity-to-ship-packages-within-d-days/" target="_blank" rel="noopener">Capacity To Ship Packages Within D Days</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1631</td>
+<td><a href="https://leetcode.com/problems/path-with-minimum-effort/" target="_blank" rel="noopener">Path With Minimum Effort</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1870</td>
+<td><a href="https://leetcode.com/problems/minimum-speed-to-arrive-on-time/" target="_blank" rel="noopener">Minimum Speed to Arrive on Time</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">2064</td>
+<td><a href="https://leetcode.com/problems/minimized-maximum-of-products-distributed-to-any-store/" target="_blank" rel="noopener">Minimized Maximum of Products Distributed to Any Store</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1552</td>
+<td><a href="https://leetcode.com/problems/magnetic-force-between-two-balls/" target="_blank" rel="noopener">Magnetic Force Between Two Balls</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">774</td>
+<td><a href="https://leetcode.com/problems/minimize-max-distance-to-gas-station/" target="_blank" rel="noopener">Minimize Max Distance to Gas Station</a></td>
+<td>Extra practice</td>
+</tr>
+</tbody>
+</table></div>

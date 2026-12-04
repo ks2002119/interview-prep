@@ -1,0 +1,148 @@
+<h1>2. Sliding window</h1>
+<p><em>Arrays and strings</em></p>
+<p><strong>In one line:</strong> A contiguous window grows on the right and shrinks on the left, so every element enters and leaves once.</p>
+<p><img alt="Sliding window diagram" src="visuals/sliding_window.svg" /></p>
+<h2>Spot it when</h2>
+<ul>
+<li>Longest / shortest / count of subarrays or substrings</li>
+<li>A constraint on the window: sum &lt;= k, at most k distinct, no repeats</li>
+<li>Fixed window size k (averages, maximums over every window)</li>
+<li>Brute force would check all O(n^2) subarrays</li>
+</ul>
+<h2>How it works</h2>
+<ol>
+<li>Variable size: extend <code>right</code> every step and add <code>nums[right]</code> to the window state.</li>
+<li>While the window breaks the rule, remove <code>nums[left]</code> and move <code>left</code> forward.</li>
+<li>The window is now valid: update the answer.</li>
+<li>Fixed size k: build the first k, then add one on the right and remove one on the left each step.</li>
+<li>Counting: the number of valid windows ending at <code>right</code> is <code>right - left + 1</code>.</li>
+</ol>
+<h2>Template (Python)</h2>
+<pre><code class="language-python">def longest_window(nums, k):
+    left = curr = best = 0
+    for right, x in enumerate(nums):
+        curr += x                       # add the new element
+        while curr &gt; k:                 # window invalid: shrink
+            curr -= nums[left]
+            left += 1
+        best = max(best, right - left + 1)
+    return best
+
+def fixed_window_max_sum(nums, k):
+    curr = sum(nums[:k])
+    best = curr
+    for i in range(k, len(nums)):
+        curr += nums[i] - nums[i - k]   # slide by one
+        best = max(best, curr)
+    return best
+</code></pre>
+<p><strong>Cost:</strong> O(n) time: each index enters and leaves the window once. Memory O(1), or O(alphabet) with a counter.</p>
+<h2>Traps</h2>
+<ul>
+<li>Shrinking only works if the condition is monotonic: adding elements can only make it worse (fails with negative numbers; use prefix sums instead).</li>
+<li>For "exactly k" counts, compute at_most(k) - at_most(k - 1).</li>
+<li>Update the answer after the while loop, when the window is valid.</li>
+</ul>
+<h2>Problems (18)</h2>
+<p>2 taught in the course, 3 from the course's bonus list, 13 extra practice. Work them top to bottom.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Problem</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">643</td>
+<td><a href="https://leetcode.com/problems/maximum-average-subarray-i/" target="_blank" rel="noopener">Maximum Average Subarray I</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">1004</td>
+<td><a href="https://leetcode.com/problems/max-consecutive-ones-iii/" target="_blank" rel="noopener">Max Consecutive Ones III</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">209</td>
+<td><a href="https://leetcode.com/problems/minimum-size-subarray-sum/" target="_blank" rel="noopener">Minimum Size Subarray Sum</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">1456</td>
+<td><a href="https://leetcode.com/problems/maximum-number-of-vowels-in-a-substring-of-given-length/" target="_blank" rel="noopener">Maximum Number of Vowels in a Substring of Given Length</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">1208</td>
+<td><a href="https://leetcode.com/problems/get-equal-substrings-within-budget/" target="_blank" rel="noopener">Get Equal Substrings Within Budget</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td><a href="https://leetcode.com/problems/longest-substring-without-repeating-characters/" target="_blank" rel="noopener">Longest Substring Without Repeating Characters</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">713</td>
+<td><a href="https://leetcode.com/problems/subarray-product-less-than-k/" target="_blank" rel="noopener">Subarray Product Less Than K</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1493</td>
+<td><a href="https://leetcode.com/problems/longest-subarray-of-1s-after-deleting-one-element/" target="_blank" rel="noopener">Longest Subarray of 1's After Deleting One Element</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">904</td>
+<td><a href="https://leetcode.com/problems/fruit-into-baskets/" target="_blank" rel="noopener">Fruit Into Baskets</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">424</td>
+<td><a href="https://leetcode.com/problems/longest-repeating-character-replacement/" target="_blank" rel="noopener">Longest Repeating Character Replacement</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">438</td>
+<td><a href="https://leetcode.com/problems/find-all-anagrams-in-a-string/" target="_blank" rel="noopener">Find All Anagrams in a String</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">567</td>
+<td><a href="https://leetcode.com/problems/permutation-in-string/" target="_blank" rel="noopener">Permutation in String</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1838</td>
+<td><a href="https://leetcode.com/problems/frequency-of-the-most-frequent-element/" target="_blank" rel="noopener">Frequency of the Most Frequent Element</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">2024</td>
+<td><a href="https://leetcode.com/problems/maximize-the-confusion-of-an-exam/" target="_blank" rel="noopener">Maximize the Confusion of an Exam</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">930</td>
+<td><a href="https://leetcode.com/problems/binary-subarrays-with-sum/" target="_blank" rel="noopener">Binary Subarrays With Sum</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">992</td>
+<td><a href="https://leetcode.com/problems/subarrays-with-k-different-integers/" target="_blank" rel="noopener">Subarrays with K Different Integers</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">76</td>
+<td><a href="https://leetcode.com/problems/minimum-window-substring/" target="_blank" rel="noopener">Minimum Window Substring</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">239</td>
+<td><a href="https://leetcode.com/problems/sliding-window-maximum/" target="_blank" rel="noopener">Sliding Window Maximum</a></td>
+<td>Extra practice</td>
+</tr>
+</tbody>
+</table></div>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interview prep</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--green:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--ink:#14201c;--mute:#55645e;--bg:#f4f8f5;--card:#fff;--line:#d6e0db}
+@media (prefers-color-scheme: dark){:root{--ink:#e7efe9;--mute:#9fb1a8;--bg:#0f1714;--card:#15211c;--line:#26352f}}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.6 Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:860px;margin:0 auto;padding:clamp(20px,5vw,56px)}
+.hero{background:var(--green);color:#fff;border-radius:14px;padding:clamp(24px,5vw,44px)}
+h1{font:700 clamp(32px,5vw,48px)/1.05 "Inter Tight",sans-serif;margin:0 0 10px}
+.hero p{margin:0;color:var(--lime);max-width:46ch}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:22px}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;color:inherit;text-decoration:none}
+.card:hover,.card:focus-visible{border-color:var(--coral);outline:none}
+.card b{display:block;font:700 21px "Inter Tight",sans-serif;margin-bottom:4px}
+.card span{color:var(--mute)}
+.note{color:var(--mute);font-size:14px;margin-top:26px}
+.note a{color:inherit}
+</style>
+</head>
+<body>
+<main>
+  <section class="hero">
+    <h1>Interview prep</h1>
+    <p>Personal study guides for coding interviews. Diagrams, templates and problem lists by pattern.</p>
+  </section>
+  <div class="cards">
+    <a class="card" href="dsa/"><b>DSA patterns</b><span>38 patterns, 483 LeetCode problems, a diagram and a Python template for each.</span></a>
+  </div>
+  <p class="note">Structured after the LeetCode Interview Crash Course (DSA). Explanations are my own notes. Source markdown and the generator are in <a href="https://github.com/ks2002119/interview-prep">the repo</a>.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,109 @@
+<h1>7. Hashing: grouping and keys</h1>
+<p><em>Hashing</em></p>
+<p><strong>In one line:</strong> Pick a canonical key so items that belong together land in the same bucket.</p>
+<p><img alt="Hashing: grouping and keys diagram" src="visuals/hash_existence.svg" /></p>
+<h2>Spot it when</h2>
+<ul>
+<li>Group things that are "the same" under some rule (anagrams, same digit sum, same pattern)</li>
+<li>Bijection checks: each a maps to one b and back</li>
+<li>Design problems needing O(1) lookup plus order (LRU)</li>
+</ul>
+<h2>How it works</h2>
+<ol>
+<li>Define the key: sorted string, character-count tuple, digit sum, normalised shape.</li>
+<li><code>groups[key].append(item)</code> in one pass.</li>
+<li>Bijection: keep two maps (a to b and b to a) and check both directions.</li>
+<li>LRU cache: hash map to nodes of a doubly linked list (or OrderedDict).</li>
+</ol>
+<h2>Template (Python)</h2>
+<pre><code class="language-python">from collections import defaultdict
+
+def group_anagrams(words):
+    groups = defaultdict(list)
+    for w in words:
+        groups[tuple(sorted(w))].append(w)   # canonical key
+    return list(groups.values())
+
+def word_pattern(pattern, words):
+    if len(pattern) != len(words):
+        return False
+    a2b, b2a = {}, {}
+    for a, b in zip(pattern, words):
+        if a2b.setdefault(a, b) != b or b2a.setdefault(b, a) != a:
+            return False
+    return True
+</code></pre>
+<p><strong>Cost:</strong> O(n x key cost): sorting each word costs O(L log L); a 26-count tuple costs O(L).</p>
+<h2>Traps</h2>
+<ul>
+<li>One-directional map passes "abba" vs "dog dog dog dog": you need both directions.</li>
+<li>Mutable keys (lists, sets) cannot be dict keys in Python.</li>
+</ul>
+<h2>Problems (11)</h2>
+<p>0 taught in the course, 4 from the course's bonus list, 7 extra practice. Work them top to bottom.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Problem</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">205</td>
+<td><a href="https://leetcode.com/problems/isomorphic-strings/" target="_blank" rel="noopener">Isomorphic Strings</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">290</td>
+<td><a href="https://leetcode.com/problems/word-pattern/" target="_blank" rel="noopener">Word Pattern</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">791</td>
+<td><a href="https://leetcode.com/problems/custom-sort-string/" target="_blank" rel="noopener">Custom Sort String</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">1657</td>
+<td><a href="https://leetcode.com/problems/determine-if-two-strings-are-close/" target="_blank" rel="noopener">Determine if Two Strings Are Close</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">49</td>
+<td><a href="https://leetcode.com/problems/group-anagrams/" target="_blank" rel="noopener">Group Anagrams</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">2342</td>
+<td><a href="https://leetcode.com/problems/max-sum-of-a-pair-with-equal-sum-of-digits/" target="_blank" rel="noopener">Max Sum of a Pair With Equal Sum of Digits</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">2352</td>
+<td><a href="https://leetcode.com/problems/equal-row-and-column-pairs/" target="_blank" rel="noopener">Equal Row and Column Pairs</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">2007</td>
+<td><a href="https://leetcode.com/problems/find-original-array-from-doubled-array/" target="_blank" rel="noopener">Find Original Array From Doubled Array</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">146</td>
+<td><a href="https://leetcode.com/problems/lru-cache/" target="_blank" rel="noopener">LRU Cache</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">981</td>
+<td><a href="https://leetcode.com/problems/time-based-key-value-store/" target="_blank" rel="noopener">Time Based Key-Value Store</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">554</td>
+<td><a href="https://leetcode.com/problems/brick-wall/" target="_blank" rel="noopener">Brick Wall</a></td>
+<td>Extra practice</td>
+</tr>
+</tbody>
+</table></div>

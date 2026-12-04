@@ -1,0 +1,167 @@
+<h1>Big-O and constraints</h1>
+<p>The input size usually tells you the intended complexity (about 10^8 simple operations per second).</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>n up to</th>
+<th>Target</th>
+<th>Usually means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10 to 12</td>
+<td>O(n!)</td>
+<td>Permutations, brute force</td>
+</tr>
+<tr>
+<td>20 to 25</td>
+<td>O(2^n)</td>
+<td>Subsets, bitmask DP, backtracking</td>
+</tr>
+<tr>
+<td>100 to 500</td>
+<td>O(n^3)</td>
+<td>Triple loop, interval DP, Floyd-Warshall</td>
+</tr>
+<tr>
+<td>1,000 to 5,000</td>
+<td>O(n^2)</td>
+<td>Pairwise DP, nested loops</td>
+</tr>
+<tr>
+<td>10^5 to 10^6</td>
+<td>O(n log n) or O(n)</td>
+<td>Sort, heap, binary search, two pointers, window, hashing</td>
+</tr>
+<tr>
+<td>10^9 and beyond</td>
+<td>O(log n) or O(1)</td>
+<td>Binary search on the answer, math</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Data structure costs</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Structure</th>
+<th>Access</th>
+<th>Search</th>
+<th>Insert</th>
+<th>Delete</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Array / list</td>
+<td>O(1)</td>
+<td>O(n)</td>
+<td>O(n), append O(1)</td>
+<td>O(n), pop end O(1)</td>
+<td>Slicing copies</td>
+</tr>
+<tr>
+<td>Hash map / set</td>
+<td>n/a</td>
+<td>O(1) avg</td>
+<td>O(1) avg</td>
+<td>O(1) avg</td>
+<td>No order</td>
+</tr>
+<tr>
+<td>Linked list</td>
+<td>O(n)</td>
+<td>O(n)</td>
+<td>O(1) at a node</td>
+<td>O(1) at a node</td>
+<td>Needs the node</td>
+</tr>
+<tr>
+<td>Stack / deque</td>
+<td>O(1) ends</td>
+<td>O(n)</td>
+<td>O(1) ends</td>
+<td>O(1) ends</td>
+<td><code>collections.deque</code></td>
+</tr>
+<tr>
+<td>Heap</td>
+<td>O(1) top</td>
+<td>O(n)</td>
+<td>O(log n)</td>
+<td>O(log n) top</td>
+<td><code>heapq</code> is a min-heap</td>
+</tr>
+<tr>
+<td>Balanced BST</td>
+<td>O(log n)</td>
+<td>O(log n)</td>
+<td>O(log n)</td>
+<td>O(log n)</td>
+<td><code>sortedcontainers</code> outside interviews</td>
+</tr>
+<tr>
+<td>Trie</td>
+<td>n/a</td>
+<td>O(L)</td>
+<td>O(L)</td>
+<td>O(L)</td>
+<td>L = word length</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Algorithm costs</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Algorithm</th>
+<th>Time</th>
+<th>Space</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sorting</td>
+<td>O(n log n)</td>
+<td>O(n) (Timsort)</td>
+</tr>
+<tr>
+<td>Binary search</td>
+<td>O(log n)</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td>BFS / DFS</td>
+<td>O(V + E)</td>
+<td>O(V)</td>
+</tr>
+<tr>
+<td>Dijkstra (heap)</td>
+<td>O((V + E) log V)</td>
+<td>O(V)</td>
+</tr>
+<tr>
+<td>Topological sort</td>
+<td>O(V + E)</td>
+<td>O(V)</td>
+</tr>
+<tr>
+<td>Union find</td>
+<td>about O(1) per op</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td>Subsets / permutations</td>
+<td>O(n 2^n) / O(n n!)</td>
+<td>O(n) recursion</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Say it out loud</h2>
+<ol>
+<li>Time, then space, then which input made it worst.</li>
+<li>Count the output when it dominates (all subsets is 2^n no matter what).</li>
+<li>Recursion depth is space too.</li>
+</ol>

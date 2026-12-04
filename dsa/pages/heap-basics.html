@@ -1,0 +1,124 @@
+<h1>23. Heaps: repeated min or max</h1>
+<p><em>Heaps</em></p>
+<p><strong>In one line:</strong> A heap gives the smallest (or largest) item in O(1) and removes it in O(log n), even as items change.</p>
+<p><img alt="Heaps: repeated min or max diagram" src="visuals/heap.svg" /></p>
+<h2>Spot it when</h2>
+<ul>
+<li>Repeatedly take the largest or smallest, change it, put it back</li>
+<li>Schedule by earliest finish or highest priority</li>
+<li>Merge or combine the two cheapest items</li>
+<li>Simulations where the best choice changes after every step</li>
+</ul>
+<h2>How it works</h2>
+<ol>
+<li>Python <code>heapq</code> is a min-heap. For a max-heap push negatives.</li>
+<li><code>heapify(list)</code> in O(n), then pop and push as the process runs.</li>
+<li>Push tuples <code>(priority, tiebreak, item)</code> to order by priority.</li>
+</ol>
+<h2>Template (Python)</h2>
+<pre><code class="language-python">import heapq
+
+def last_stone_weight(stones):
+    heap = [-s for s in stones]          # max-heap via negation
+    heapq.heapify(heap)
+    while len(heap) &gt; 1:
+        a = -heapq.heappop(heap)
+        b = -heapq.heappop(heap)
+        if a != b:
+            heapq.heappush(heap, -(a - b))
+    return -heap[0] if heap else 0
+</code></pre>
+<p><strong>Cost:</strong> push / pop O(log n), peek O(1), heapify O(n).</p>
+<h2>Traps</h2>
+<ul>
+<li>Tuples compare element by element: add a counter tiebreak when items aren't comparable.</li>
+<li>Python has no decrease-key; push a new entry and skip stale ones on pop.</li>
+</ul>
+<h2>Problems (15)</h2>
+<p>2 taught in the course, 5 from the course's bonus list, 8 extra practice. Work them top to bottom.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Problem</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1962</td>
+<td><a href="https://leetcode.com/problems/remove-stones-to-minimize-the-total/" target="_blank" rel="noopener">Remove Stones to Minimize the Total</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">1167</td>
+<td><a href="https://leetcode.com/problems/minimum-cost-to-connect-sticks/" target="_blank" rel="noopener">Minimum Cost to Connect Sticks</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">1845</td>
+<td><a href="https://leetcode.com/problems/seat-reservation-manager/" target="_blank" rel="noopener">Seat Reservation Manager</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">2336</td>
+<td><a href="https://leetcode.com/problems/smallest-number-in-infinite-set/" target="_blank" rel="noopener">Smallest Number in Infinite Set</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">2182</td>
+<td><a href="https://leetcode.com/problems/construct-string-with-repeat-limit/" target="_blank" rel="noopener">Construct String With Repeat Limit</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">2462</td>
+<td><a href="https://leetcode.com/problems/total-cost-to-hire-k-workers/" target="_blank" rel="noopener">Total Cost to Hire K Workers</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">2402</td>
+<td><a href="https://leetcode.com/problems/meeting-rooms-iii/" target="_blank" rel="noopener">Meeting Rooms III</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">1046</td>
+<td><a href="https://leetcode.com/problems/last-stone-weight/" target="_blank" rel="noopener">Last Stone Weight</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">2208</td>
+<td><a href="https://leetcode.com/problems/minimum-operations-to-halve-array-sum/" target="_blank" rel="noopener">Minimum Operations to Halve Array Sum</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">621</td>
+<td><a href="https://leetcode.com/problems/task-scheduler/" target="_blank" rel="noopener">Task Scheduler</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">767</td>
+<td><a href="https://leetcode.com/problems/reorganize-string/" target="_blank" rel="noopener">Reorganize String</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">253</td>
+<td><a href="https://leetcode.com/problems/meeting-rooms-ii/" target="_blank" rel="noopener">Meeting Rooms II</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1834</td>
+<td><a href="https://leetcode.com/problems/single-threaded-cpu/" target="_blank" rel="noopener">Single-Threaded CPU</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">502</td>
+<td><a href="https://leetcode.com/problems/ipo/" target="_blank" rel="noopener">IPO</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">871</td>
+<td><a href="https://leetcode.com/problems/minimum-number-of-refueling-stops/" target="_blank" rel="noopener">Minimum Number of Refueling Stops</a></td>
+<td>Extra practice</td>
+</tr>
+</tbody>
+</table></div>

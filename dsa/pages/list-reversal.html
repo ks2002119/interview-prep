@@ -1,0 +1,92 @@
+<h1>9. Reversing a linked list</h1>
+<p><em>Linked lists</em></p>
+<p><strong>In one line:</strong> Flip one <code>next</code> pointer per step with <code>prev</code>, <code>curr</code> and a saved <code>next</code>.</p>
+<p><img alt="Reversing a linked list diagram" src="visuals/reversal.svg" /></p>
+<h2>Spot it when</h2>
+<ul>
+<li>Reverse all or part of a list</li>
+<li>Palindrome list</li>
+<li>Pairwise or k-group swaps</li>
+<li>Compare the first half with the reversed second half (twin sums)</li>
+</ul>
+<h2>How it works</h2>
+<ol>
+<li><code>prev = None</code>, <code>curr = head</code>.</li>
+<li>Save <code>nxt = curr.next</code>, point <code>curr.next = prev</code>, then advance <code>prev = curr</code>, <code>curr = nxt</code>.</li>
+<li>When <code>curr</code> is None, <code>prev</code> is the new head.</li>
+<li>Partial reversal: walk to the node before the section, reverse it, then reconnect both ends.</li>
+</ol>
+<h2>Template (Python)</h2>
+<pre><code class="language-python">def reverse(head):
+    prev, curr = None, head
+    while curr:
+        nxt = curr.next
+        curr.next = prev
+        prev, curr = curr, nxt
+    return prev
+</code></pre>
+<p><strong>Cost:</strong> O(n) time, O(1) memory iteratively (recursion uses O(n) stack).</p>
+<h2>Traps</h2>
+<ul>
+<li>Losing the rest of the list: save <code>curr.next</code> before overwriting it.</li>
+<li>Partial reversal: keep a pointer to the node before the section and to the section's first node (it becomes the tail).</li>
+<li>Draw the pointers on paper for k-group problems; they are easy to tangle.</li>
+</ul>
+<h2>Problems (9)</h2>
+<p>1 taught in the course, 3 from the course's bonus list, 5 extra practice. Work them top to bottom.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Problem</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">92</td>
+<td><a href="https://leetcode.com/problems/reverse-linked-list-ii/" target="_blank" rel="noopener">Reverse Linked List II</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">234</td>
+<td><a href="https://leetcode.com/problems/palindrome-linked-list/" target="_blank" rel="noopener">Palindrome Linked List</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">2074</td>
+<td><a href="https://leetcode.com/problems/reverse-nodes-in-even-length-groups/" target="_blank" rel="noopener">Reverse Nodes in Even Length Groups</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">2130</td>
+<td><a href="https://leetcode.com/problems/maximum-twin-sum-of-a-linked-list/" target="_blank" rel="noopener">Maximum Twin Sum of a Linked List</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">206</td>
+<td><a href="https://leetcode.com/problems/reverse-linked-list/" target="_blank" rel="noopener">Reverse Linked List</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">24</td>
+<td><a href="https://leetcode.com/problems/swap-nodes-in-pairs/" target="_blank" rel="noopener">Swap Nodes in Pairs</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">143</td>
+<td><a href="https://leetcode.com/problems/reorder-list/" target="_blank" rel="noopener">Reorder List</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">61</td>
+<td><a href="https://leetcode.com/problems/rotate-list/" target="_blank" rel="noopener">Rotate List</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">25</td>
+<td><a href="https://leetcode.com/problems/reverse-nodes-in-k-group/" target="_blank" rel="noopener">Reverse Nodes in k-Group</a></td>
+<td>Extra practice</td>
+</tr>
+</tbody>
+</table></div>

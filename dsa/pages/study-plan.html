@@ -1,0 +1,152 @@
+<h1>Study plan</h1>
+<h2>Order</h2>
+<ol>
+<li>Arrays, hashing, linked lists, stacks: the shapes every other pattern reuses.</li>
+<li>Trees, then graphs: DFS and BFS are the same idea on different inputs.</li>
+<li>Heaps, greedy, intervals, binary search: sort-then-sweep and search-the-answer.</li>
+<li>Backtracking, then DP: DP is backtracking with a memo.</li>
+<li>Bonus techniques last: tries, bits, difference arrays, modular math.</li>
+</ol>
+<h2>Per problem</h2>
+<ol>
+<li>5 minutes: name the pattern from the picker. Say brute force and its cost.</li>
+<li>20 minutes: code from the template. Stop at 25 and read a solution if stuck.</li>
+<li>Same day: redo it from a blank file without looking.</li>
+<li>One week later: redo the ones you needed help on.</li>
+</ol>
+<h2>Core list (65 problems)</h2>
+<p>If time is short, do these. One or more per pattern, chosen because they come up a lot.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Pattern</th>
+<th>Problems</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#two-pointers">Two pointers</a></td>
+<td>167. <a href="https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/" target="_blank" rel="noopener">Two Sum II - Input Array Is Sorted</a>, 15. <a href="https://leetcode.com/problems/3sum/" target="_blank" rel="noopener">3Sum</a>, 11. <a href="https://leetcode.com/problems/container-with-most-water/" target="_blank" rel="noopener">Container With Most Water</a></td>
+</tr>
+<tr>
+<td><a href="#sliding-window">Sliding window</a></td>
+<td>3. <a href="https://leetcode.com/problems/longest-substring-without-repeating-characters/" target="_blank" rel="noopener">Longest Substring Without Repeating Characters</a>, 424. <a href="https://leetcode.com/problems/longest-repeating-character-replacement/" target="_blank" rel="noopener">Longest Repeating Character Replacement</a>, 76. <a href="https://leetcode.com/problems/minimum-window-substring/" target="_blank" rel="noopener">Minimum Window Substring</a></td>
+</tr>
+<tr>
+<td><a href="#prefix-sum">Prefix sum</a></td>
+<td>560. <a href="https://leetcode.com/problems/subarray-sum-equals-k/" target="_blank" rel="noopener">Subarray Sum Equals K</a>, 238. <a href="https://leetcode.com/problems/product-of-array-except-self/" target="_blank" rel="noopener">Product of Array Except Self</a></td>
+</tr>
+<tr>
+<td><a href="#hash-grouping">Hashing: grouping and keys</a></td>
+<td>49. <a href="https://leetcode.com/problems/group-anagrams/" target="_blank" rel="noopener">Group Anagrams</a>, 146. <a href="https://leetcode.com/problems/lru-cache/" target="_blank" rel="noopener">LRU Cache</a></td>
+</tr>
+<tr>
+<td><a href="#hash-existence">Hashing: checking for existence</a></td>
+<td>1. <a href="https://leetcode.com/problems/two-sum/" target="_blank" rel="noopener">Two Sum</a>, 128. <a href="https://leetcode.com/problems/longest-consecutive-sequence/" target="_blank" rel="noopener">Longest Consecutive Sequence</a></td>
+</tr>
+<tr>
+<td><a href="#fast-slow-pointers">Fast and slow pointers</a></td>
+<td>141. <a href="https://leetcode.com/problems/linked-list-cycle/" target="_blank" rel="noopener">Linked List Cycle</a>, 19. <a href="https://leetcode.com/problems/remove-nth-node-from-end-of-list/" target="_blank" rel="noopener">Remove Nth Node From End of List</a></td>
+</tr>
+<tr>
+<td><a href="#list-reversal">Reversing a linked list</a></td>
+<td>206. <a href="https://leetcode.com/problems/reverse-linked-list/" target="_blank" rel="noopener">Reverse Linked List</a>, 92. <a href="https://leetcode.com/problems/reverse-linked-list-ii/" target="_blank" rel="noopener">Reverse Linked List II</a></td>
+</tr>
+<tr>
+<td><a href="#list-manipulation">Linked list manipulation</a></td>
+<td>21. <a href="https://leetcode.com/problems/merge-two-sorted-lists/" target="_blank" rel="noopener">Merge Two Sorted Lists</a>, 23. <a href="https://leetcode.com/problems/merge-k-sorted-lists/" target="_blank" rel="noopener">Merge k Sorted Lists</a></td>
+</tr>
+<tr>
+<td><a href="#stack">Stacks</a></td>
+<td>20. <a href="https://leetcode.com/problems/valid-parentheses/" target="_blank" rel="noopener">Valid Parentheses</a>, 394. <a href="https://leetcode.com/problems/decode-string/" target="_blank" rel="noopener">Decode String</a></td>
+</tr>
+<tr>
+<td><a href="#monotonic">Monotonic stack and queue</a></td>
+<td>739. <a href="https://leetcode.com/problems/daily-temperatures/" target="_blank" rel="noopener">Daily Temperatures</a>, 84. <a href="https://leetcode.com/problems/largest-rectangle-in-histogram/" target="_blank" rel="noopener">Largest Rectangle in Histogram</a></td>
+</tr>
+<tr>
+<td><a href="#tree-dfs">Binary trees: DFS</a></td>
+<td>104. <a href="https://leetcode.com/problems/maximum-depth-of-binary-tree/" target="_blank" rel="noopener">Maximum Depth of Binary Tree</a>, 236. <a href="https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-tree/" target="_blank" rel="noopener">Lowest Common Ancestor of a Binary Tree</a>, 124. <a href="https://leetcode.com/problems/binary-tree-maximum-path-sum/" target="_blank" rel="noopener">Binary Tree Maximum Path Sum</a></td>
+</tr>
+<tr>
+<td><a href="#tree-bfs">Binary trees: BFS</a></td>
+<td>102. <a href="https://leetcode.com/problems/binary-tree-level-order-traversal/" target="_blank" rel="noopener">Binary Tree Level Order Traversal</a>, 199. <a href="https://leetcode.com/problems/binary-tree-right-side-view/" target="_blank" rel="noopener">Binary Tree Right Side View</a></td>
+</tr>
+<tr>
+<td><a href="#bst">Binary search trees</a></td>
+<td>98. <a href="https://leetcode.com/problems/validate-binary-search-tree/" target="_blank" rel="noopener">Validate Binary Search Tree</a>, 230. <a href="https://leetcode.com/problems/kth-smallest-element-in-a-bst/" target="_blank" rel="noopener">Kth Smallest Element in a BST</a></td>
+</tr>
+<tr>
+<td><a href="#graph-dfs">Graphs: DFS</a></td>
+<td>200. <a href="https://leetcode.com/problems/number-of-islands/" target="_blank" rel="noopener">Number of Islands</a>, 133. <a href="https://leetcode.com/problems/clone-graph/" target="_blank" rel="noopener">Clone Graph</a></td>
+</tr>
+<tr>
+<td><a href="#graph-bfs">Graphs: BFS and shortest path</a></td>
+<td>994. <a href="https://leetcode.com/problems/rotting-oranges/" target="_blank" rel="noopener">Rotting Oranges</a>, 1091. <a href="https://leetcode.com/problems/shortest-path-in-binary-matrix/" target="_blank" rel="noopener">Shortest Path in Binary Matrix</a></td>
+</tr>
+<tr>
+<td><a href="#implicit-graphs">Implicit graphs (state space)</a></td>
+<td>127. <a href="https://leetcode.com/problems/word-ladder/" target="_blank" rel="noopener">Word Ladder</a></td>
+</tr>
+<tr>
+<td><a href="#topological-sort">Topological sort</a></td>
+<td>207. <a href="https://leetcode.com/problems/course-schedule/" target="_blank" rel="noopener">Course Schedule</a>, 210. <a href="https://leetcode.com/problems/course-schedule-ii/" target="_blank" rel="noopener">Course Schedule II</a></td>
+</tr>
+<tr>
+<td><a href="#union-find">Union find (disjoint set)</a></td>
+<td>684. <a href="https://leetcode.com/problems/redundant-connection/" target="_blank" rel="noopener">Redundant Connection</a></td>
+</tr>
+<tr>
+<td><a href="#dijkstra">Dijkstra's shortest path</a></td>
+<td>743. <a href="https://leetcode.com/problems/network-delay-time/" target="_blank" rel="noopener">Network Delay Time</a></td>
+</tr>
+<tr>
+<td><a href="#top-k">Heaps: top k</a></td>
+<td>215. <a href="https://leetcode.com/problems/kth-largest-element-in-an-array/" target="_blank" rel="noopener">Kth Largest Element in an Array</a>, 347. <a href="https://leetcode.com/problems/top-k-frequent-elements/" target="_blank" rel="noopener">Top K Frequent Elements</a></td>
+</tr>
+<tr>
+<td><a href="#two-heaps-kway">Two heaps and k-way merge</a></td>
+<td>295. <a href="https://leetcode.com/problems/find-median-from-data-stream/" target="_blank" rel="noopener">Find Median from Data Stream</a></td>
+</tr>
+<tr>
+<td><a href="#intervals">Intervals</a></td>
+<td>56. <a href="https://leetcode.com/problems/merge-intervals/" target="_blank" rel="noopener">Merge Intervals</a>, 435. <a href="https://leetcode.com/problems/non-overlapping-intervals/" target="_blank" rel="noopener">Non-overlapping Intervals</a></td>
+</tr>
+<tr>
+<td><a href="#greedy">Greedy</a></td>
+<td>55. <a href="https://leetcode.com/problems/jump-game/" target="_blank" rel="noopener">Jump Game</a>, 134. <a href="https://leetcode.com/problems/gas-station/" target="_blank" rel="noopener">Gas Station</a></td>
+</tr>
+<tr>
+<td><a href="#binary-search-arrays">Binary search on arrays</a></td>
+<td>33. <a href="https://leetcode.com/problems/search-in-rotated-sorted-array/" target="_blank" rel="noopener">Search in Rotated Sorted Array</a>, 153. <a href="https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/" target="_blank" rel="noopener">Find Minimum in Rotated Sorted Array</a></td>
+</tr>
+<tr>
+<td><a href="#binary-search-answer">Binary search on the answer</a></td>
+<td>875. <a href="https://leetcode.com/problems/koko-eating-bananas/" target="_blank" rel="noopener">Koko Eating Bananas</a>, 410. <a href="https://leetcode.com/problems/split-array-largest-sum/" target="_blank" rel="noopener">Split Array Largest Sum</a></td>
+</tr>
+<tr>
+<td><a href="#backtracking-generation">Backtracking: generating all candidates</a></td>
+<td>78. <a href="https://leetcode.com/problems/subsets/" target="_blank" rel="noopener">Subsets</a>, 46. <a href="https://leetcode.com/problems/permutations/" target="_blank" rel="noopener">Permutations</a></td>
+</tr>
+<tr>
+<td><a href="#backtracking-constrained">Backtracking: constrained search</a></td>
+<td>39. <a href="https://leetcode.com/problems/combination-sum/" target="_blank" rel="noopener">Combination Sum</a>, 79. <a href="https://leetcode.com/problems/word-search/" target="_blank" rel="noopener">Word Search</a></td>
+</tr>
+<tr>
+<td><a href="#dp-1d">Dynamic programming: 1D</a></td>
+<td>70. <a href="https://leetcode.com/problems/climbing-stairs/" target="_blank" rel="noopener">Climbing Stairs</a>, 198. <a href="https://leetcode.com/problems/house-robber/" target="_blank" rel="noopener">House Robber</a>, 322. <a href="https://leetcode.com/problems/coin-change/" target="_blank" rel="noopener">Coin Change</a>, 300. <a href="https://leetcode.com/problems/longest-increasing-subsequence/" target="_blank" rel="noopener">Longest Increasing Subsequence</a>, 139. <a href="https://leetcode.com/problems/word-break/" target="_blank" rel="noopener">Word Break</a></td>
+</tr>
+<tr>
+<td><a href="#dp-multi-state">Dynamic programming: multiple states</a></td>
+<td>309. <a href="https://leetcode.com/problems/best-time-to-buy-and-sell-stock-with-cooldown/" target="_blank" rel="noopener">Best Time to Buy and Sell Stock with Cooldown</a>, 416. <a href="https://leetcode.com/problems/partition-equal-subset-sum/" target="_blank" rel="noopener">Partition Equal Subset Sum</a></td>
+</tr>
+<tr>
+<td><a href="#dp-grid-strings">Dynamic programming: grids and two strings</a></td>
+<td>62. <a href="https://leetcode.com/problems/unique-paths/" target="_blank" rel="noopener">Unique Paths</a>, 1143. <a href="https://leetcode.com/problems/longest-common-subsequence/" target="_blank" rel="noopener">Longest Common Subsequence</a>, 72. <a href="https://leetcode.com/problems/edit-distance/" target="_blank" rel="noopener">Edit Distance</a></td>
+</tr>
+<tr>
+<td><a href="#trie">Tries</a></td>
+<td>208. <a href="https://leetcode.com/problems/implement-trie-prefix-tree/" target="_blank" rel="noopener">Implement Trie (Prefix Tree)</a>, 212. <a href="https://leetcode.com/problems/word-search-ii/" target="_blank" rel="noopener">Word Search II</a></td>
+</tr>
+</tbody>
+</table></div>

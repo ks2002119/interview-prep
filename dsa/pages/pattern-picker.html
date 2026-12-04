@@ -1,0 +1,159 @@
+<h1>Pattern picker</h1>
+<p>Read the problem, find the signal, open the pattern.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>If you see</th>
+<th>Try</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sorted array, find a pair / triple</td>
+<td><a href="#two-pointers">Two pointers</a></td>
+</tr>
+<tr>
+<td>Longest / shortest contiguous piece under a rule</td>
+<td><a href="#sliding-window">Sliding window</a></td>
+</tr>
+<tr>
+<td>Many range sums, or subarray sums with negatives</td>
+<td><a href="#prefix-sum">Prefix sum</a></td>
+</tr>
+<tr>
+<td>Count subarrays with sum (or balance) k</td>
+<td><a href="#hash-counting">Hashing: counting</a></td>
+</tr>
+<tr>
+<td>"Have I seen it?", complements, duplicates</td>
+<td><a href="#hash-existence">Hashing: checking for existence</a></td>
+</tr>
+<tr>
+<td>Group items that are "the same"</td>
+<td><a href="#hash-grouping">Hashing: grouping and keys</a></td>
+</tr>
+<tr>
+<td>Middle, cycle, k-th from end of a list</td>
+<td><a href="#fast-slow-pointers">Fast and slow pointers</a></td>
+</tr>
+<tr>
+<td>Reverse all or part of a list</td>
+<td><a href="#list-reversal">Reversing a linked list</a></td>
+</tr>
+<tr>
+<td>Matching brackets, undo, nested decode</td>
+<td><a href="#stack">Stacks</a></td>
+</tr>
+<tr>
+<td>Next greater / smaller, spans, window max</td>
+<td><a href="#monotonic">Monotonic stack and queue</a></td>
+</tr>
+<tr>
+<td>Answer for a node depends on its children</td>
+<td><a href="#tree-dfs">Binary trees: DFS</a></td>
+</tr>
+<tr>
+<td>Anything per level of a tree</td>
+<td><a href="#tree-bfs">Binary trees: BFS</a></td>
+</tr>
+<tr>
+<td>Input is a BST</td>
+<td><a href="#bst">Binary search trees</a></td>
+</tr>
+<tr>
+<td>Components, islands, reachability</td>
+<td><a href="#graph-dfs">Graphs: DFS</a></td>
+</tr>
+<tr>
+<td>Fewest steps, equal edge costs</td>
+<td><a href="#graph-bfs">Graphs: BFS and shortest path</a></td>
+</tr>
+<tr>
+<td>Fewest moves between states (words, locks)</td>
+<td><a href="#implicit-graphs">Implicit graphs (state space)</a></td>
+</tr>
+<tr>
+<td>Prerequisites, ordering, cycle in a directed graph</td>
+<td><a href="#topological-sort">Topological sort</a></td>
+</tr>
+<tr>
+<td>Connectivity growing edge by edge, redundant edge</td>
+<td><a href="#union-find">Union find (disjoint set)</a></td>
+</tr>
+<tr>
+<td>Shortest path with different weights</td>
+<td><a href="#dijkstra">Dijkstra's shortest path</a></td>
+</tr>
+<tr>
+<td>Repeatedly take the max / min and put it back</td>
+<td><a href="#heap-basics">Heaps: repeated min or max</a></td>
+</tr>
+<tr>
+<td>k largest / smallest / most frequent</td>
+<td><a href="#top-k">Heaps: top k</a></td>
+</tr>
+<tr>
+<td>Running median, merge k sorted lists</td>
+<td><a href="#two-heaps-kway">Two heaps and k-way merge</a></td>
+</tr>
+<tr>
+<td>Obvious best local choice after sorting</td>
+<td><a href="#greedy">Greedy</a></td>
+</tr>
+<tr>
+<td>Overlapping ranges, meeting rooms</td>
+<td><a href="#intervals">Intervals</a></td>
+</tr>
+<tr>
+<td>Sorted data, O(log n) required</td>
+<td><a href="#binary-search-arrays">Binary search on arrays</a></td>
+</tr>
+<tr>
+<td>"Minimum maximum", smallest speed / capacity that works</td>
+<td><a href="#binary-search-answer">Binary search on the answer</a></td>
+</tr>
+<tr>
+<td>Return ALL subsets / permutations / combinations</td>
+<td><a href="#backtracking-generation">Backtracking: generating all candidates</a></td>
+</tr>
+<tr>
+<td>Board puzzles, sums to target with limits</td>
+<td><a href="#backtracking-constrained">Backtracking: constrained search</a></td>
+</tr>
+<tr>
+<td>Count ways / min cost to reach i, greedy fails</td>
+<td><a href="#dp-1d">Dynamic programming: 1D</a></td>
+</tr>
+<tr>
+<td>Future depends on more than the index (holding, turns)</td>
+<td><a href="#dp-multi-state">Dynamic programming: multiple states</a></td>
+</tr>
+<tr>
+<td>Grid paths, two strings, palindromes</td>
+<td><a href="#dp-grid-strings">Dynamic programming: grids and two strings</a></td>
+</tr>
+<tr>
+<td>Many range add updates, read at the end</td>
+<td><a href="#difference-array">Difference array</a></td>
+</tr>
+<tr>
+<td>Prefix queries over many words</td>
+<td><a href="#trie">Tries</a></td>
+</tr>
+<tr>
+<td>Appears twice except one, subsets as masks</td>
+<td><a href="#bit-manipulation">Bit manipulation</a></td>
+</tr>
+<tr>
+<td>Answer modulo 10^9 + 7</td>
+<td><a href="#modular-arithmetic">Modular arithmetic</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2>When stuck</h2>
+<ol>
+<li>Brute force first, out loud. Name its cost.</li>
+<li>Ask what work it repeats. A map, prefix or memo usually removes it.</li>
+<li>Check the constraints table for the target complexity.</li>
+<li>Sorting is allowed unless the original order matters.</li>
+</ol>

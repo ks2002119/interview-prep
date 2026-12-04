@@ -1,0 +1,98 @@
+<h1>19. Implicit graphs (state space)</h1>
+<p><em>Graphs</em></p>
+<p><strong>In one line:</strong> No edge list is given: each state is a node and each legal move is an edge. BFS for fewest moves.</p>
+<p><img alt="Implicit graphs (state space) diagram" src="visuals/implicit_graph.svg" /></p>
+<h2>Spot it when</h2>
+<ul>
+<li>"Minimum number of moves/mutations/turns" from a start state to a target</li>
+<li>States are strings, numbers or tuples you can change one step at a time</li>
+<li>Jumps in an array (index i reaches i + a[i] and i - a[i])</li>
+</ul>
+<h2>How it works</h2>
+<ol>
+<li>Define the state (a string, an int, a tuple).</li>
+<li>Write <code>neighbours(state)</code> that yields every state one move away.</li>
+<li>BFS from the start; skip dead or invalid states; stop at the target.</li>
+<li>Very large spaces: bidirectional BFS meets in the middle.</li>
+</ol>
+<h2>Template (Python)</h2>
+<pre><code class="language-python">from collections import deque
+
+def min_moves(start, target, neighbours, banned=()):
+    if start in banned:
+        return -1
+    q, seen = deque([(start, 0)]), {start, *banned}
+    while q:
+        state, d = q.popleft()
+        if state == target:
+            return d
+        for nxt in neighbours(state):
+            if nxt not in seen:
+                seen.add(nxt)
+                q.append((nxt, d + 1))
+    return -1
+</code></pre>
+<p><strong>Cost:</strong> O(number of states x moves per state).</p>
+<h2>Traps</h2>
+<ul>
+<li>Count the state space first: 4-digit lock = 10^4 states, fine; 10^9 states, find another idea.</li>
+<li>Put banned states in <code>seen</code> at the start.</li>
+</ul>
+<h2>Problems (9)</h2>
+<p>4 taught in the course, 0 from the course's bonus list, 5 extra practice. Work them top to bottom.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Problem</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">433</td>
+<td><a href="https://leetcode.com/problems/minimum-genetic-mutation/" target="_blank" rel="noopener">Minimum Genetic Mutation</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">1306</td>
+<td><a href="https://leetcode.com/problems/jump-game-iii/" target="_blank" rel="noopener">Jump Game III</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">2101</td>
+<td><a href="https://leetcode.com/problems/detonate-the-maximum-bombs/" target="_blank" rel="noopener">Detonate the Maximum Bombs</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">127</td>
+<td><a href="https://leetcode.com/problems/word-ladder/" target="_blank" rel="noopener">Word Ladder</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">752</td>
+<td><a href="https://leetcode.com/problems/open-the-lock/" target="_blank" rel="noopener">Open the Lock</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1345</td>
+<td><a href="https://leetcode.com/problems/jump-game-iv/" target="_blank" rel="noopener">Jump Game IV</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">773</td>
+<td><a href="https://leetcode.com/problems/sliding-puzzle/" target="_blank" rel="noopener">Sliding Puzzle</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">279</td>
+<td><a href="https://leetcode.com/problems/perfect-squares/" target="_blank" rel="noopener">Perfect Squares</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">2059</td>
+<td><a href="https://leetcode.com/problems/minimum-operations-to-convert-number/" target="_blank" rel="noopener">Minimum Operations to Convert Number</a></td>
+<td>Extra practice</td>
+</tr>
+</tbody>
+</table></div>

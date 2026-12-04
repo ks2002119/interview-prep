@@ -1,0 +1,113 @@
+<h1>4. Strings, subarrays and subsequences</h1>
+<p><em>Arrays and strings</em></p>
+<p><strong>In one line:</strong> Know which kind of piece the problem asks for: it decides between a window, a map, DP or greedy.</p>
+<p><img alt="Strings, subarrays and subsequences diagram" src="visuals/subarray_types.svg" /></p>
+<h2>Spot it when</h2>
+<ul>
+<li>The words substring / subarray (contiguous) vs subsequence (order kept, gaps allowed)</li>
+<li>Building a string step by step</li>
+<li>Counting how many pieces satisfy a rule</li>
+</ul>
+<h2>How it works</h2>
+<ol>
+<li>Strings are immutable in Python and Java: collect parts in a list and <code>''.join</code> once at the end.</li>
+<li>Subarray or substring: think sliding window, prefix sums, or a hash map of prefix states.</li>
+<li>Subsequence: think two pointers (is it a subsequence?), greedy, or DP (longest / count).</li>
+<li>Count subarrays: add the number ending at each index rather than enumerating them.</li>
+</ol>
+<h2>Template (Python)</h2>
+<pre><code class="language-python"># string building: O(n), not O(n^2)
+parts = []
+for ch in s:
+    if keep(ch):
+        parts.append(ch)
+result = &quot;&quot;.join(parts)
+
+# is t a subsequence of s?  two pointers
+def is_subsequence(t, s):
+    i = 0
+    for ch in s:
+        if i &lt; len(t) and t[i] == ch:
+            i += 1
+    return i == len(t)
+</code></pre>
+<p><strong>Cost:</strong> Concatenating in a loop is O(n^2) in total; join is O(n). Enumerating all subarrays is O(n^2), all subsequences O(2^n).</p>
+<h2>Traps</h2>
+<ul>
+<li>"Subsequence" in a problem title almost never means a sliding window.</li>
+<li>Sorting is allowed when only counts matter (anagrams), not when order matters.</li>
+<li>Check the character set: 26 lowercase letters means a fixed-size array beats a hash map.</li>
+</ul>
+<h2>Problems (12)</h2>
+<p>0 taught in the course, 0 from the course's bonus list, 12 extra practice. Work them top to bottom.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Problem</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1768</td>
+<td><a href="https://leetcode.com/problems/merge-strings-alternately/" target="_blank" rel="noopener">Merge Strings Alternately</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1431</td>
+<td><a href="https://leetcode.com/problems/kids-with-the-greatest-number-of-candies/" target="_blank" rel="noopener">Kids With the Greatest Number of Candies</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">151</td>
+<td><a href="https://leetcode.com/problems/reverse-words-in-a-string/" target="_blank" rel="noopener">Reverse Words in a String</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">443</td>
+<td><a href="https://leetcode.com/problems/string-compression/" target="_blank" rel="noopener">String Compression</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">392</td>
+<td><a href="https://leetcode.com/problems/is-subsequence/" target="_blank" rel="noopener">Is Subsequence</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1143</td>
+<td><a href="https://leetcode.com/problems/longest-common-subsequence/" target="_blank" rel="noopener">Longest Common Subsequence</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">300</td>
+<td><a href="https://leetcode.com/problems/longest-increasing-subsequence/" target="_blank" rel="noopener">Longest Increasing Subsequence</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">53</td>
+<td><a href="https://leetcode.com/problems/maximum-subarray/" target="_blank" rel="noopener">Maximum Subarray</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">152</td>
+<td><a href="https://leetcode.com/problems/maximum-product-subarray/" target="_blank" rel="noopener">Maximum Product Subarray</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">5</td>
+<td><a href="https://leetcode.com/problems/longest-palindromic-substring/" target="_blank" rel="noopener">Longest Palindromic Substring</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">647</td>
+<td><a href="https://leetcode.com/problems/palindromic-substrings/" target="_blank" rel="noopener">Palindromic Substrings</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">14</td>
+<td><a href="https://leetcode.com/problems/longest-common-prefix/" target="_blank" rel="noopener">Longest Common Prefix</a></td>
+<td>Extra practice</td>
+</tr>
+</tbody>
+</table></div>

@@ -1,0 +1,101 @@
+<h1>24. Heaps: top k</h1>
+<p><em>Heaps</em></p>
+<p><strong>In one line:</strong> Keep a heap of size k: the k largest so far, with the k-th largest at the root.</p>
+<p><img alt="Heaps: top k diagram" src="visuals/top_k.svg" /></p>
+<h2>Spot it when</h2>
+<ul>
+<li>k largest / smallest / most frequent / closest</li>
+<li>k-th largest in an array or a stream</li>
+<li>k is much smaller than n</li>
+</ul>
+<h2>How it works</h2>
+<ol>
+<li>For the k largest, use a min-heap of size k.</li>
+<li>Push each item; if the heap grows beyond k, pop the smallest.</li>
+<li>At the end the heap holds the answer; its root is the k-th largest.</li>
+<li>Alternatives: sort (O(n log n)), quickselect (O(n) average), bucket sort for frequencies.</li>
+</ol>
+<h2>Template (Python)</h2>
+<pre><code class="language-python">import heapq
+from collections import Counter
+
+def top_k_frequent(nums, k):
+    heap = []
+    for val, freq in Counter(nums).items():
+        heapq.heappush(heap, (freq, val))
+        if len(heap) &gt; k:
+            heapq.heappop(heap)          # drop the least frequent
+    return [v for _, v in heap]
+
+def kth_largest(nums, k):
+    return heapq.nlargest(k, nums)[-1]
+</code></pre>
+<p><strong>Cost:</strong> O(n log k) time, O(k) memory.</p>
+<h2>Traps</h2>
+<ul>
+<li>k largest needs a MIN-heap (to evict the smallest of the kept set), and the reverse for k smallest.</li>
+<li>Closest points: compare squared distances, no square roots.</li>
+</ul>
+<h2>Problems (10)</h2>
+<p>3 taught in the course, 2 from the course's bonus list, 5 extra practice. Work them top to bottom.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Problem</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">215</td>
+<td><a href="https://leetcode.com/problems/kth-largest-element-in-an-array/" target="_blank" rel="noopener">Kth Largest Element in an Array</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">973</td>
+<td><a href="https://leetcode.com/problems/k-closest-points-to-origin/" target="_blank" rel="noopener">K Closest Points to Origin</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">703</td>
+<td><a href="https://leetcode.com/problems/kth-largest-element-in-a-stream/" target="_blank" rel="noopener">Kth Largest Element in a Stream</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">692</td>
+<td><a href="https://leetcode.com/problems/top-k-frequent-words/" target="_blank" rel="noopener">Top K Frequent Words</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">373</td>
+<td><a href="https://leetcode.com/problems/find-k-pairs-with-smallest-sums/" target="_blank" rel="noopener">Find K Pairs with Smallest Sums</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">347</td>
+<td><a href="https://leetcode.com/problems/top-k-frequent-elements/" target="_blank" rel="noopener">Top K Frequent Elements</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">658</td>
+<td><a href="https://leetcode.com/problems/find-k-closest-elements/" target="_blank" rel="noopener">Find K Closest Elements</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1481</td>
+<td><a href="https://leetcode.com/problems/least-number-of-unique-integers-after-k-removals/" target="_blank" rel="noopener">Least Number of Unique Integers after K Removals</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">451</td>
+<td><a href="https://leetcode.com/problems/sort-characters-by-frequency/" target="_blank" rel="noopener">Sort Characters By Frequency</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">378</td>
+<td><a href="https://leetcode.com/problems/kth-smallest-element-in-a-sorted-matrix/" target="_blank" rel="noopener">Kth Smallest Element in a Sorted Matrix</a></td>
+<td>Extra practice</td>
+</tr>
+</tbody>
+</table></div>

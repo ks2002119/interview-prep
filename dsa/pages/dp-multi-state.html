@@ -1,0 +1,128 @@
+<h1>33. Dynamic programming: multiple states</h1>
+<p><em>Dynamic programming</em></p>
+<p><strong>In one line:</strong> When the future depends on more than the index, add that extra fact to the state.</p>
+<p><img alt="Dynamic programming: multiple states diagram" src="visuals/dp_states.svg" /></p>
+<h2>Spot it when</h2>
+<ul>
+<li>Stock problems with holding / cooldown / fee / transaction limits</li>
+<li>Game theory: whose turn, what's left</li>
+<li>Knapsack: index plus remaining capacity</li>
+<li>Choosing from both ends (index i and count used)</li>
+</ul>
+<h2>How it works</h2>
+<ol>
+<li>List everything the next decision depends on: that tuple is the state.</li>
+<li>Write <code>dp(i, holding)</code> or <code>dp(i, k_left)</code> and its transitions.</li>
+<li>Base cases on the boundary (past the last day: profit 0).</li>
+<li>Estimate states x transitions to be sure it fits the limits.</li>
+</ol>
+<h2>Template (Python)</h2>
+<pre><code class="language-python">def max_profit_with_fee(prices, fee):
+    free, hold = 0, float(&quot;-inf&quot;)        # best profit, not holding / holding
+    for p in prices:
+        free, hold = max(free, hold + p - fee), max(hold, free - p)
+    return free
+
+from functools import cache
+def max_profit_k(k, prices):             # at most k transactions
+    @cache
+    def dp(i, holding, left):
+        if i == len(prices) or left == 0:
+            return 0
+        skip = dp(i + 1, holding, left)
+        if holding:
+            act = prices[i] + dp(i + 1, False, left - 1)   # sell
+        else:
+            act = -prices[i] + dp(i + 1, True, left)       # buy
+        return max(skip, act)
+    return dp(0, False, k)
+</code></pre>
+<p><strong>Cost:</strong> Number of states x work per state, e.g. O(n x k x 2) for stock with k transactions.</p>
+<h2>Traps</h2>
+<ul>
+<li>Updating <code>free</code> and <code>hold</code> in place: use simultaneous assignment or temporaries.</li>
+<li>0/1 knapsack in one dimension: loop capacity downwards so each item is used once.</li>
+</ul>
+<h2>Problems (14)</h2>
+<p>2 taught in the course, 2 from the course's bonus list, 10 extra practice. Work them top to bottom.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Problem</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">714</td>
+<td><a href="https://leetcode.com/problems/best-time-to-buy-and-sell-stock-with-transaction-fee/" target="_blank" rel="noopener">Best Time to Buy and Sell Stock with Transaction Fee</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">309</td>
+<td><a href="https://leetcode.com/problems/best-time-to-buy-and-sell-stock-with-cooldown/" target="_blank" rel="noopener">Best Time to Buy and Sell Stock with Cooldown</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">474</td>
+<td><a href="https://leetcode.com/problems/ones-and-zeroes/" target="_blank" rel="noopener">Ones and Zeroes</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">1406</td>
+<td><a href="https://leetcode.com/problems/stone-game-iii/" target="_blank" rel="noopener">Stone Game III</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">121</td>
+<td><a href="https://leetcode.com/problems/best-time-to-buy-and-sell-stock/" target="_blank" rel="noopener">Best Time to Buy and Sell Stock</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">122</td>
+<td><a href="https://leetcode.com/problems/best-time-to-buy-and-sell-stock-ii/" target="_blank" rel="noopener">Best Time to Buy and Sell Stock II</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">123</td>
+<td><a href="https://leetcode.com/problems/best-time-to-buy-and-sell-stock-iii/" target="_blank" rel="noopener">Best Time to Buy and Sell Stock III</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">188</td>
+<td><a href="https://leetcode.com/problems/best-time-to-buy-and-sell-stock-iv/" target="_blank" rel="noopener">Best Time to Buy and Sell Stock IV</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">416</td>
+<td><a href="https://leetcode.com/problems/partition-equal-subset-sum/" target="_blank" rel="noopener">Partition Equal Subset Sum</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">877</td>
+<td><a href="https://leetcode.com/problems/stone-game/" target="_blank" rel="noopener">Stone Game</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1770</td>
+<td><a href="https://leetcode.com/problems/maximum-score-from-performing-multiplication-operations/" target="_blank" rel="noopener">Maximum Score from Performing Multiplication Operations</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">2218</td>
+<td><a href="https://leetcode.com/problems/maximum-value-of-k-coins-from-piles/" target="_blank" rel="noopener">Maximum Value of K Coins From Piles</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1473</td>
+<td><a href="https://leetcode.com/problems/paint-house-iii/" target="_blank" rel="noopener">Paint House III</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">256</td>
+<td><a href="https://leetcode.com/problems/paint-house/" target="_blank" rel="noopener">Paint House</a></td>
+<td>Extra practice</td>
+</tr>
+</tbody>
+</table></div>

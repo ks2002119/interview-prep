@@ -1,0 +1,146 @@
+<h1>13. Monotonic stack and queue</h1>
+<p><em>Stacks and queues</em></p>
+<p><strong>In one line:</strong> Keep a stack or deque sorted; each pop answers "next greater / smaller" for the popped item.</p>
+<p><img alt="Monotonic stack and queue diagram" src="visuals/monotonic.svg" /></p>
+<h2>Spot it when</h2>
+<ul>
+<li>Next greater or next smaller element</li>
+<li>Span: how many days until warmer, since lower</li>
+<li>Maximum or minimum of every sliding window</li>
+<li>Sum of subarray minimums, largest rectangle</li>
+</ul>
+<h2>How it works</h2>
+<ol>
+<li>Decide the order: for next greater keep the stack decreasing.</li>
+<li>For each new item, pop while it breaks the order; the new item is the answer for each popped one.</li>
+<li>Push the new item (store indexes so you can compute distances).</li>
+<li>Window max: deque of indexes in decreasing value; drop the front when it leaves the window.</li>
+</ol>
+<h2>Template (Python)</h2>
+<pre><code class="language-python">def next_greater(nums):
+    ans = [-1] * len(nums)
+    stack = []                           # indexes, values decreasing
+    for i, x in enumerate(nums):
+        while stack and nums[stack[-1]] &lt; x:
+            ans[stack.pop()] = x
+        stack.append(i)
+    return ans
+
+from collections import deque
+def window_max(nums, k):
+    dq, out = deque(), []                # indexes, values decreasing
+    for i, x in enumerate(nums):
+        while dq and nums[dq[-1]] &lt;= x:
+            dq.pop()
+        dq.append(i)
+        if dq[0] &lt;= i - k:
+            dq.popleft()
+        if i &gt;= k - 1:
+            out.append(nums[dq[0]])
+    return out
+</code></pre>
+<p><strong>Cost:</strong> O(n): each index is pushed once and popped at most once.</p>
+<h2>Traps</h2>
+<ul>
+<li>Store indexes, not values, when you need distances or window expiry.</li>
+<li>Strict vs non-strict comparison matters with duplicates (sum of subarray minimums).</li>
+<li>Circular arrays: loop twice over the indexes (i % n).</li>
+</ul>
+<h2>Problems (17)</h2>
+<p>2 taught in the course, 7 from the course's bonus list, 8 extra practice. Work them top to bottom.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Problem</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">496</td>
+<td><a href="https://leetcode.com/problems/next-greater-element-i/" target="_blank" rel="noopener">Next Greater Element I</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">901</td>
+<td><a href="https://leetcode.com/problems/online-stock-span/" target="_blank" rel="noopener">Online Stock Span</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">1475</td>
+<td><a href="https://leetcode.com/problems/final-prices-with-a-special-discount-in-a-shop/" target="_blank" rel="noopener">Final Prices With a Special Discount in a Shop</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">1063</td>
+<td><a href="https://leetcode.com/problems/number-of-valid-subarrays/" target="_blank" rel="noopener">Number of Valid Subarrays</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">1673</td>
+<td><a href="https://leetcode.com/problems/find-the-most-competitive-subsequence/" target="_blank" rel="noopener">Find the Most Competitive Subsequence</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">1944</td>
+<td><a href="https://leetcode.com/problems/number-of-visible-people-in-a-queue/" target="_blank" rel="noopener">Number of Visible People in a Queue</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">907</td>
+<td><a href="https://leetcode.com/problems/sum-of-subarray-minimums/" target="_blank" rel="noopener">Sum of Subarray Minimums</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">2104</td>
+<td><a href="https://leetcode.com/problems/sum-of-subarray-ranges/" target="_blank" rel="noopener">Sum of Subarray Ranges</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">2398</td>
+<td><a href="https://leetcode.com/problems/maximum-number-of-robots-within-budget/" target="_blank" rel="noopener">Maximum Number of Robots Within Budget</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">739</td>
+<td><a href="https://leetcode.com/problems/daily-temperatures/" target="_blank" rel="noopener">Daily Temperatures</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">503</td>
+<td><a href="https://leetcode.com/problems/next-greater-element-ii/" target="_blank" rel="noopener">Next Greater Element II</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">239</td>
+<td><a href="https://leetcode.com/problems/sliding-window-maximum/" target="_blank" rel="noopener">Sliding Window Maximum</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1438</td>
+<td><a href="https://leetcode.com/problems/longest-continuous-subarray-with-absolute-diff-less-than-or-equal-to-limit/" target="_blank" rel="noopener">Longest Continuous Subarray With Absolute Diff Less Than or Equal to Limit</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">402</td>
+<td><a href="https://leetcode.com/problems/remove-k-digits/" target="_blank" rel="noopener">Remove K Digits</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">84</td>
+<td><a href="https://leetcode.com/problems/largest-rectangle-in-histogram/" target="_blank" rel="noopener">Largest Rectangle in Histogram</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">42</td>
+<td><a href="https://leetcode.com/problems/trapping-rain-water/" target="_blank" rel="noopener">Trapping Rain Water</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">862</td>
+<td><a href="https://leetcode.com/problems/shortest-subarray-with-sum-at-least-k/" target="_blank" rel="noopener">Shortest Subarray with Sum at Least K</a></td>
+<td>Extra practice</td>
+</tr>
+</tbody>
+</table></div>

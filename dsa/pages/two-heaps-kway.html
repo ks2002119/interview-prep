@@ -1,0 +1,99 @@
+<h1>25. Two heaps and k-way merge</h1>
+<p><em>Heaps</em></p>
+<p><strong>In one line:</strong> Two heaps split data into halves (running median); one heap of list heads merges k sorted lists.</p>
+<p><img alt="Two heaps and k-way merge diagram" src="visuals/two_heaps.svg" /></p>
+<h2>Spot it when</h2>
+<ul>
+<li>Running median of a stream</li>
+<li>Merge k sorted lists or arrays</li>
+<li>Smallest range covering k lists</li>
+<li>Sliding window median</li>
+</ul>
+<h2>How it works</h2>
+<ol>
+<li>Median: <code>low</code> is a max-heap, <code>high</code> a min-heap. Push to low, move low's top to high, rebalance sizes.</li>
+<li>Median is low's top (odd count) or the average of both tops.</li>
+<li>K-way merge: push (value, list index, element index) for each list's head.</li>
+<li>Pop the smallest, output it, push the next element from the same list.</li>
+</ol>
+<h2>Template (Python)</h2>
+<pre><code class="language-python">import heapq
+
+class MedianFinder:
+    def __init__(self):
+        self.low, self.high = [], []     # low is a max-heap (negated)
+    def add(self, x):
+        heapq.heappush(self.low, -x)
+        heapq.heappush(self.high, -heapq.heappop(self.low))
+        if len(self.high) &gt; len(self.low):
+            heapq.heappush(self.low, -heapq.heappop(self.high))
+    def median(self):
+        if len(self.low) &gt; len(self.high):
+            return -self.low[0]
+        return (-self.low[0] + self.high[0]) / 2
+
+def merge_k(lists):
+    heap = [(lst[0], i, 0) for i, lst in enumerate(lists) if lst]
+    heapq.heapify(heap)
+    out = []
+    while heap:
+        val, i, j = heapq.heappop(heap)
+        out.append(val)
+        if j + 1 &lt; len(lists[i]):
+            heapq.heappush(heap, (lists[i][j + 1], i, j + 1))
+    return out
+</code></pre>
+<p><strong>Cost:</strong> Median: O(log n) per add, O(1) per query. K-way merge: O(N log k) for N total elements.</p>
+<h2>Traps</h2>
+<ul>
+<li>Always route new values through one heap first, then rebalance, or halves get out of order.</li>
+<li>Linked-list nodes aren't comparable: include the index as a tiebreak.</li>
+</ul>
+<h2>Problems (7)</h2>
+<p>0 taught in the course, 1 from the course's bonus list, 6 extra practice. Work them top to bottom.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Problem</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">632</td>
+<td><a href="https://leetcode.com/problems/smallest-range-covering-elements-from-k-lists/" target="_blank" rel="noopener">Smallest Range Covering Elements from K Lists</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">295</td>
+<td><a href="https://leetcode.com/problems/find-median-from-data-stream/" target="_blank" rel="noopener">Find Median from Data Stream</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">480</td>
+<td><a href="https://leetcode.com/problems/sliding-window-median/" target="_blank" rel="noopener">Sliding Window Median</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">23</td>
+<td><a href="https://leetcode.com/problems/merge-k-sorted-lists/" target="_blank" rel="noopener">Merge k Sorted Lists</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">378</td>
+<td><a href="https://leetcode.com/problems/kth-smallest-element-in-a-sorted-matrix/" target="_blank" rel="noopener">Kth Smallest Element in a Sorted Matrix</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">373</td>
+<td><a href="https://leetcode.com/problems/find-k-pairs-with-smallest-sums/" target="_blank" rel="noopener">Find K Pairs with Smallest Sums</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">502</td>
+<td><a href="https://leetcode.com/problems/ipo/" target="_blank" rel="noopener">IPO</a></td>
+<td>Extra practice</td>
+</tr>
+</tbody>
+</table></div>

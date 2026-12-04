@@ -1,0 +1,90 @@
+<h1>12. Queues and deques</h1>
+<p><em>Stacks and queues</em></p>
+<p><strong>In one line:</strong> First in, first out. A deque adds O(1) pushes and pops at both ends.</p>
+<p><img alt="Queues and deques diagram" src="visuals/queue.svg" /></p>
+<h2>Spot it when</h2>
+<ul>
+<li>Process in arrival order</li>
+<li>Sliding time windows ("calls in the last 3000 ms")</li>
+<li>Moving averages over a stream</li>
+<li>Round-robin simulation</li>
+<li>BFS (see Graphs)</li>
+</ul>
+<h2>How it works</h2>
+<ol>
+<li>Append new items on the right.</li>
+<li>Pop expired or processed items from the left.</li>
+<li>Keep a running aggregate (sum, count) updated on every push and pop.</li>
+</ol>
+<h2>Template (Python)</h2>
+<pre><code class="language-python">from collections import deque
+
+class MovingAverage:
+    def __init__(self, size):
+        self.q, self.size, self.total = deque(), size, 0
+    def next(self, val):
+        self.q.append(val)
+        self.total += val
+        if len(self.q) &gt; self.size:
+            self.total -= self.q.popleft()
+        return self.total / len(self.q)
+</code></pre>
+<p><strong>Cost:</strong> O(1) per push and pop with a deque.</p>
+<h2>Traps</h2>
+<ul>
+<li><code>list.pop(0)</code> is O(n) in Python; use <code>collections.deque</code>.</li>
+<li>Circular queue design: track head index and size, not head and tail, to avoid full/empty ambiguity.</li>
+</ul>
+<h2>Problems (8)</h2>
+<p>1 taught in the course, 2 from the course's bonus list, 5 extra practice. Work them top to bottom.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Problem</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">346</td>
+<td><a href="https://leetcode.com/problems/moving-average-from-data-stream/" target="_blank" rel="noopener">Moving Average from Data Stream</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">225</td>
+<td><a href="https://leetcode.com/problems/implement-stack-using-queues/" target="_blank" rel="noopener">Implement Stack using Queues</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">649</td>
+<td><a href="https://leetcode.com/problems/dota2-senate/" target="_blank" rel="noopener">Dota2 Senate</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">933</td>
+<td><a href="https://leetcode.com/problems/number-of-recent-calls/" target="_blank" rel="noopener">Number of Recent Calls</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">622</td>
+<td><a href="https://leetcode.com/problems/design-circular-queue/" target="_blank" rel="noopener">Design Circular Queue</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">641</td>
+<td><a href="https://leetcode.com/problems/design-circular-deque/" target="_blank" rel="noopener">Design Circular Deque</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">950</td>
+<td><a href="https://leetcode.com/problems/reveal-cards-in-increasing-order/" target="_blank" rel="noopener">Reveal Cards In Increasing Order</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1823</td>
+<td><a href="https://leetcode.com/problems/find-the-winner-of-the-circular-game/" target="_blank" rel="noopener">Find the Winner of the Circular Game</a></td>
+<td>Extra practice</td>
+</tr>
+</tbody>
+</table></div>

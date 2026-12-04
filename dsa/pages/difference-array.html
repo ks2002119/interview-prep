@@ -1,0 +1,83 @@
+<h1>35. Difference array</h1>
+<p><em>Bonus techniques</em></p>
+<p><strong>In one line:</strong> Apply many range updates in O(1) each, then recover the final array with one prefix sum.</p>
+<p><img alt="Difference array diagram" src="visuals/difference_array.svg" /></p>
+<h2>Spot it when</h2>
+<ul>
+<li>Many "add v to every element in [l, r]" updates, read the result at the end</li>
+<li>Counting how many intervals cover each point</li>
+<li>Capacity checks along a route (car pooling)</li>
+</ul>
+<h2>How it works</h2>
+<ol>
+<li><code>diff = [0] * (n + 1)</code>.</li>
+<li>For each update (l, r, v): <code>diff[l] += v</code>, <code>diff[r + 1] -= v</code>.</li>
+<li>Prefix-sum <code>diff</code> to get the final values.</li>
+<li>Huge coordinate range? Use a sorted map of change points (sweep line) instead.</li>
+</ol>
+<h2>Template (Python)</h2>
+<pre><code class="language-python">def apply_ranges(n, updates):          # updates: (l, r, v), inclusive
+    diff = [0] * (n + 1)
+    for l, r, v in updates:
+        diff[l] += v
+        diff[r + 1] -= v
+    out, run = [], 0
+    for i in range(n):
+        run += diff[i]
+        out.append(run)
+    return out
+</code></pre>
+<p><strong>Cost:</strong> O(1) per update, O(n) to materialise.</p>
+<h2>Traps</h2>
+<ul>
+<li>Size n + 1 so <code>r + 1</code> never overflows.</li>
+<li>Half-open vs closed ranges: car pooling drop-offs happen at <code>to</code>, so subtract at <code>to</code>, not <code>to + 1</code>.</li>
+</ul>
+<h2>Problems (7)</h2>
+<p>0 taught in the course, 0 from the course's bonus list, 7 extra practice. Work them top to bottom.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Problem</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">370</td>
+<td><a href="https://leetcode.com/problems/range-addition/" target="_blank" rel="noopener">Range Addition</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1094</td>
+<td><a href="https://leetcode.com/problems/car-pooling/" target="_blank" rel="noopener">Car Pooling</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1109</td>
+<td><a href="https://leetcode.com/problems/corporate-flight-bookings/" target="_blank" rel="noopener">Corporate Flight Bookings</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">2381</td>
+<td><a href="https://leetcode.com/problems/shifting-letters-ii/" target="_blank" rel="noopener">Shifting Letters II</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">2251</td>
+<td><a href="https://leetcode.com/problems/number-of-flowers-in-full-bloom/" target="_blank" rel="noopener">Number of Flowers in Full Bloom</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1854</td>
+<td><a href="https://leetcode.com/problems/maximum-population-year/" target="_blank" rel="noopener">Maximum Population Year</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">732</td>
+<td><a href="https://leetcode.com/problems/my-calendar-iii/" target="_blank" rel="noopener">My Calendar III</a></td>
+<td>Extra practice</td>
+</tr>
+</tbody>
+</table></div>

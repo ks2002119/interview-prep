@@ -1,0 +1,123 @@
+<h1>3. Prefix sum</h1>
+<p><em>Arrays and strings</em></p>
+<p><strong>In one line:</strong> Precompute running totals once; then the sum of any range is one subtraction.</p>
+<p><img alt="Prefix sum diagram" src="visuals/prefix_sum.svg" /></p>
+<h2>Spot it when</h2>
+<ul>
+<li>Many range-sum queries on a fixed array</li>
+<li>"Sum of subarray" with negative numbers (sliding window fails)</li>
+<li>Split points: left part vs right part</li>
+<li>Running balance or altitude</li>
+</ul>
+<h2>How it works</h2>
+<ol>
+<li>Build <code>prefix</code> with <code>prefix[0] = 0</code> and <code>prefix[i + 1] = prefix[i] + nums[i]</code>.</li>
+<li>Range <code>i..j</code> inclusive is <code>prefix[j + 1] - prefix[i]</code>.</li>
+<li>Combine with a hash map to count subarrays with a given sum (see Counting).</li>
+<li>2D: <code>P[r+1][c+1] = grid[r][c] + P[r][c+1] + P[r+1][c] - P[r][c]</code>.</li>
+</ol>
+<h2>Template (Python)</h2>
+<pre><code class="language-python">def build_prefix(nums):
+    prefix = [0]
+    for x in nums:
+        prefix.append(prefix[-1] + x)
+    return prefix
+
+def range_sum(prefix, i, j):            # inclusive i..j
+    return prefix[j + 1] - prefix[i]
+</code></pre>
+<p><strong>Cost:</strong> Build O(n); each query O(1). O(n) extra memory (or O(1) if you only need a running total).</p>
+<h2>Traps</h2>
+<ul>
+<li>Off-by-one: the leading 0 makes <code>prefix</code> length n + 1.</li>
+<li>Prefix products break on zeros; handle them separately.</li>
+<li>Product of array except self: prefix from the left times suffix from the right, no division.</li>
+</ul>
+<h2>Problems (15)</h2>
+<p>3 taught in the course, 3 from the course's bonus list, 9 extra practice. Work them top to bottom.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Problem</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1480</td>
+<td><a href="https://leetcode.com/problems/running-sum-of-1d-array/" target="_blank" rel="noopener">Running Sum of 1d Array</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">1413</td>
+<td><a href="https://leetcode.com/problems/minimum-value-to-get-positive-step-by-step-sum/" target="_blank" rel="noopener">Minimum Value to Get Positive Step by Step Sum</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">2090</td>
+<td><a href="https://leetcode.com/problems/k-radius-subarray-averages/" target="_blank" rel="noopener">K Radius Subarray Averages</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">1732</td>
+<td><a href="https://leetcode.com/problems/find-the-highest-altitude/" target="_blank" rel="noopener">Find the Highest Altitude</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">724</td>
+<td><a href="https://leetcode.com/problems/find-pivot-index/" target="_blank" rel="noopener">Find Pivot Index</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">303</td>
+<td><a href="https://leetcode.com/problems/range-sum-query-immutable/" target="_blank" rel="noopener">Range Sum Query - Immutable</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">2270</td>
+<td><a href="https://leetcode.com/problems/number-of-ways-to-split-array/" target="_blank" rel="noopener">Number of Ways to Split Array</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">238</td>
+<td><a href="https://leetcode.com/problems/product-of-array-except-self/" target="_blank" rel="noopener">Product of Array Except Self</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">304</td>
+<td><a href="https://leetcode.com/problems/range-sum-query-2d-immutable/" target="_blank" rel="noopener">Range Sum Query 2D - Immutable</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">560</td>
+<td><a href="https://leetcode.com/problems/subarray-sum-equals-k/" target="_blank" rel="noopener">Subarray Sum Equals K</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">525</td>
+<td><a href="https://leetcode.com/problems/contiguous-array/" target="_blank" rel="noopener">Contiguous Array</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">974</td>
+<td><a href="https://leetcode.com/problems/subarray-sums-divisible-by-k/" target="_blank" rel="noopener">Subarray Sums Divisible by K</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">523</td>
+<td><a href="https://leetcode.com/problems/continuous-subarray-sum/" target="_blank" rel="noopener">Continuous Subarray Sum</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1248</td>
+<td><a href="https://leetcode.com/problems/count-number-of-nice-subarrays/" target="_blank" rel="noopener">Count Number of Nice Subarrays</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1074</td>
+<td><a href="https://leetcode.com/problems/number-of-submatrices-that-sum-to-target/" target="_blank" rel="noopener">Number of Submatrices That Sum to Target</a></td>
+<td>Extra practice</td>
+</tr>
+</tbody>
+</table></div>

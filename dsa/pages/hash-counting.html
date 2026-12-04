@@ -1,0 +1,179 @@
+<h1>6. Hashing: counting</h1>
+<p><em>Hashing</em></p>
+<p><strong>In one line:</strong> Count frequencies with a map; count subarrays by storing how often each prefix state has appeared.</p>
+<p><img alt="Hashing: counting diagram" src="visuals/hash_counting.svg" /></p>
+<h2>Spot it when</h2>
+<ul>
+<li>Frequencies, "most common", "appears exactly k times"</li>
+<li>Anagrams and permutations of a string</li>
+<li>Number of subarrays with sum k (works with negatives)</li>
+<li>Balanced counts: equal 0s and 1s</li>
+</ul>
+<h2>How it works</h2>
+<ol>
+<li>Frequency: <code>counts[x] += 1</code> in one pass (Counter in Python).</li>
+<li>Subarray count: keep <code>curr</code> prefix sum and a map <code>prefix_count</code>, seeded with <code>{0: 1}</code>.</li>
+<li>At each index add <code>prefix_count[curr - k]</code> to the answer, then record <code>curr</code>.</li>
+<li>Window + counts: a sliding window whose state is a frequency map.</li>
+</ol>
+<h2>Template (Python)</h2>
+<pre><code class="language-python">from collections import Counter, defaultdict
+
+def subarray_sum_equals_k(nums, k):
+    counts = defaultdict(int)
+    counts[0] = 1                        # empty prefix
+    curr = answer = 0
+    for x in nums:
+        curr += x
+        answer += counts[curr - k]
+        counts[curr] += 1
+    return answer
+
+def longest_with_at_most_k_distinct(s, k):
+    counts = defaultdict(int)
+    left = best = 0
+    for right, ch in enumerate(s):
+        counts[ch] += 1
+        while len(counts) &gt; k:
+            counts[s[left]] -= 1
+            if counts[s[left]] == 0:
+                del counts[s[left]]
+            left += 1
+        best = max(best, right - left + 1)
+    return best
+</code></pre>
+<p><strong>Cost:</strong> O(n) time, O(n) memory (O(alphabet) for character counts).</p>
+<h2>Traps</h2>
+<ul>
+<li>Forgetting <code>counts[0] = 1</code> misses subarrays that start at index 0.</li>
+<li>Delete keys that drop to zero if you use <code>len(counts)</code> as "distinct".</li>
+<li>Equal 0s and 1s: map 0 to -1, then it is "subarray sum equals 0".</li>
+</ul>
+<h2>Problems (23)</h2>
+<p>7 taught in the course, 10 from the course's bonus list, 6 extra practice. Work them top to bottom.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Problem</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">2225</td>
+<td><a href="https://leetcode.com/problems/find-players-with-zero-or-one-losses/" target="_blank" rel="noopener">Find Players With Zero or One Losses</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">1133</td>
+<td><a href="https://leetcode.com/problems/largest-unique-number/" target="_blank" rel="noopener">Largest Unique Number</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">1189</td>
+<td><a href="https://leetcode.com/problems/maximum-number-of-balloons/" target="_blank" rel="noopener">Maximum Number of Balloons</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">525</td>
+<td><a href="https://leetcode.com/problems/contiguous-array/" target="_blank" rel="noopener">Contiguous Array</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">383</td>
+<td><a href="https://leetcode.com/problems/ransom-note/" target="_blank" rel="noopener">Ransom Note</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">771</td>
+<td><a href="https://leetcode.com/problems/jewels-and-stones/" target="_blank" rel="noopener">Jewels and Stones</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td><a href="https://leetcode.com/problems/longest-substring-without-repeating-characters/" target="_blank" rel="noopener">Longest Substring Without Repeating Characters</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">1748</td>
+<td><a href="https://leetcode.com/problems/sum-of-unique-elements/" target="_blank" rel="noopener">Sum of Unique Elements</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">3005</td>
+<td><a href="https://leetcode.com/problems/count-elements-with-maximum-frequency/" target="_blank" rel="noopener">Count Elements With Maximum Frequency</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">1394</td>
+<td><a href="https://leetcode.com/problems/find-lucky-integer-in-an-array/" target="_blank" rel="noopener">Find Lucky Integer in an Array</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">1207</td>
+<td><a href="https://leetcode.com/problems/unique-number-of-occurrences/" target="_blank" rel="noopener">Unique Number of Occurrences</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">451</td>
+<td><a href="https://leetcode.com/problems/sort-characters-by-frequency/" target="_blank" rel="noopener">Sort Characters By Frequency</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">2958</td>
+<td><a href="https://leetcode.com/problems/length-of-longest-subarray-with-at-most-k-frequency/" target="_blank" rel="noopener">Length of Longest Subarray With at Most K Frequency</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">1512</td>
+<td><a href="https://leetcode.com/problems/number-of-good-pairs/" target="_blank" rel="noopener">Number of Good Pairs</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">930</td>
+<td><a href="https://leetcode.com/problems/binary-subarrays-with-sum/" target="_blank" rel="noopener">Binary Subarrays With Sum</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">1695</td>
+<td><a href="https://leetcode.com/problems/maximum-erasure-value/" target="_blank" rel="noopener">Maximum Erasure Value</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">567</td>
+<td><a href="https://leetcode.com/problems/permutation-in-string/" target="_blank" rel="noopener">Permutation in String</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">1941</td>
+<td><a href="https://leetcode.com/problems/check-if-all-characters-have-equal-number-of-occurrences/" target="_blank" rel="noopener">Check if All Characters Have Equal Number of Occurrences</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">560</td>
+<td><a href="https://leetcode.com/problems/subarray-sum-equals-k/" target="_blank" rel="noopener">Subarray Sum Equals K</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1248</td>
+<td><a href="https://leetcode.com/problems/count-number-of-nice-subarrays/" target="_blank" rel="noopener">Count Number of Nice Subarrays</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">242</td>
+<td><a href="https://leetcode.com/problems/valid-anagram/" target="_blank" rel="noopener">Valid Anagram</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">347</td>
+<td><a href="https://leetcode.com/problems/top-k-frequent-elements/" target="_blank" rel="noopener">Top K Frequent Elements</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">2352</td>
+<td><a href="https://leetcode.com/problems/equal-row-and-column-pairs/" target="_blank" rel="noopener">Equal Row and Column Pairs</a></td>
+<td>Extra practice</td>
+</tr>
+</tbody>
+</table></div>

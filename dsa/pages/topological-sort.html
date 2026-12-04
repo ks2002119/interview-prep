@@ -1,0 +1,100 @@
+<h1>20. Topological sort</h1>
+<p><em>Graphs</em></p>
+<p><strong>In one line:</strong> Order the nodes of a directed graph so every edge points forward. Detects cycles too.</p>
+<p><img alt="Topological sort diagram" src="visuals/topo.svg" /></p>
+<h2>Spot it when</h2>
+<ul>
+<li>Prerequisites, build order, task scheduling</li>
+<li>"Is it possible to finish?" (cycle detection)</li>
+<li>Derive an ordering from pairwise rules (alien dictionary)</li>
+</ul>
+<h2>How it works</h2>
+<ol>
+<li>Compute the in-degree of every node.</li>
+<li>Queue every node with in-degree 0.</li>
+<li>Pop a node, add it to the order, decrement each neighbour; queue neighbours that reach 0.</li>
+<li>If the order has fewer than n nodes, there is a cycle.</li>
+</ol>
+<h2>Template (Python)</h2>
+<pre><code class="language-python">from collections import deque, defaultdict
+
+def topo_order(n, edges):                # edge (a, b): a before b
+    graph, indeg = defaultdict(list), [0] * n
+    for a, b in edges:
+        graph[a].append(b)
+        indeg[b] += 1
+    q = deque(i for i in range(n) if indeg[i] == 0)
+    order = []
+    while q:
+        u = q.popleft()
+        order.append(u)
+        for v in graph[u]:
+            indeg[v] -= 1
+            if indeg[v] == 0:
+                q.append(v)
+    return order if len(order) == n else []   # [] means a cycle
+</code></pre>
+<p><strong>Cost:</strong> O(V + E) time and memory.</p>
+<h2>Traps</h2>
+<ul>
+<li>Edge direction: [course, prereq] means prereq -&gt; course.</li>
+<li>DFS version needs three colours (unvisited, visiting, done) to detect cycles.</li>
+</ul>
+<h2>Problems (9)</h2>
+<p>0 taught in the course, 1 from the course's bonus list, 8 extra practice. Work them top to bottom.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Problem</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">2192</td>
+<td><a href="https://leetcode.com/problems/all-ancestors-of-a-node-in-a-directed-acyclic-graph/" target="_blank" rel="noopener">All Ancestors of a Node in a Directed Acyclic Graph</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">207</td>
+<td><a href="https://leetcode.com/problems/course-schedule/" target="_blank" rel="noopener">Course Schedule</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">210</td>
+<td><a href="https://leetcode.com/problems/course-schedule-ii/" target="_blank" rel="noopener">Course Schedule II</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1136</td>
+<td><a href="https://leetcode.com/problems/parallel-courses/" target="_blank" rel="noopener">Parallel Courses</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">802</td>
+<td><a href="https://leetcode.com/problems/find-eventual-safe-states/" target="_blank" rel="noopener">Find Eventual Safe States</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">310</td>
+<td><a href="https://leetcode.com/problems/minimum-height-trees/" target="_blank" rel="noopener">Minimum Height Trees</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">2115</td>
+<td><a href="https://leetcode.com/problems/find-all-possible-recipes-from-given-supplies/" target="_blank" rel="noopener">Find All Possible Recipes from Given Supplies</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">269</td>
+<td><a href="https://leetcode.com/problems/alien-dictionary/" target="_blank" rel="noopener">Alien Dictionary</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">329</td>
+<td><a href="https://leetcode.com/problems/longest-increasing-path-in-a-matrix/" target="_blank" rel="noopener">Longest Increasing Path in a Matrix</a></td>
+<td>Extra practice</td>
+</tr>
+</tbody>
+</table></div>

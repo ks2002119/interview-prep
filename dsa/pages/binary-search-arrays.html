@@ -1,0 +1,142 @@
+<h1>28. Binary search on arrays</h1>
+<p><em>Binary search</em></p>
+<p><strong>In one line:</strong> On sorted data, compare with the middle and discard half: O(log n).</p>
+<p><img alt="Binary search on arrays diagram" src="visuals/binary_search.svg" /></p>
+<h2>Spot it when</h2>
+<ul>
+<li>The input is sorted (or sorted then rotated)</li>
+<li>Find a target, an insert position, the first or last occurrence</li>
+<li>Many queries against a sorted list (sort once, then binary search each)</li>
+<li>O(log n) is required</li>
+</ul>
+<h2>How it works</h2>
+<ol>
+<li>Pick a loop style and stick to it. The lower-bound form below never off-by-ones.</li>
+<li><code>lo = 0</code>, <code>hi = n</code> (one past the end). While <code>lo &lt; hi</code>: <code>mid = (lo + hi) // 2</code>.</li>
+<li>If <code>a[mid] &lt; target</code>: <code>lo = mid + 1</code>, else <code>hi = mid</code>.</li>
+<li><code>lo</code> is the first index with <code>a[lo] &gt;= target</code> (insert position). Python: <code>bisect_left</code>.</li>
+</ol>
+<h2>Template (Python)</h2>
+<pre><code class="language-python">def lower_bound(a, target):              # first index with a[i] &gt;= target
+    lo, hi = 0, len(a)
+    while lo &lt; hi:
+        mid = (lo + hi) // 2
+        if a[mid] &lt; target:
+            lo = mid + 1
+        else:
+            hi = mid
+    return lo
+
+from bisect import bisect_left, bisect_right
+# count of x in sorted a: bisect_right(a, x) - bisect_left(a, x)
+</code></pre>
+<p><strong>Cost:</strong> O(log n) per search. Sorting first costs O(n log n).</p>
+<h2>Traps</h2>
+<ul>
+<li>Infinite loops come from <code>lo = mid</code> with <code>mid</code> rounding down; use the template above.</li>
+<li>Rotated arrays: one half is always sorted; check which half and whether the target is in it.</li>
+<li>2D sorted matrix: treat it as one flat array of length rows x cols.</li>
+</ul>
+<h2>Problems (18)</h2>
+<p>2 taught in the course, 8 from the course's bonus list, 8 extra practice. Work them top to bottom.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Problem</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">35</td>
+<td><a href="https://leetcode.com/problems/search-insert-position/" target="_blank" rel="noopener">Search Insert Position</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">2389</td>
+<td><a href="https://leetcode.com/problems/longest-subsequence-with-limited-sum/" target="_blank" rel="noopener">Longest Subsequence With Limited Sum</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">374</td>
+<td><a href="https://leetcode.com/problems/guess-number-higher-or-lower/" target="_blank" rel="noopener">Guess Number Higher or Lower</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">1855</td>
+<td><a href="https://leetcode.com/problems/maximum-distance-between-a-pair-of-values/" target="_blank" rel="noopener">Maximum Distance Between a Pair of Values</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">2476</td>
+<td><a href="https://leetcode.com/problems/closest-nodes-queries-in-a-binary-search-tree/" target="_blank" rel="noopener">Closest Nodes Queries in a Binary Search Tree</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">2250</td>
+<td><a href="https://leetcode.com/problems/count-number-of-rectangles-containing-each-point/" target="_blank" rel="noopener">Count Number of Rectangles Containing Each Point</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">1533</td>
+<td><a href="https://leetcode.com/problems/find-the-index-of-the-large-integer/" target="_blank" rel="noopener">Find the Index of the Large Integer</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">540</td>
+<td><a href="https://leetcode.com/problems/single-element-in-a-sorted-array/" target="_blank" rel="noopener">Single Element in a Sorted Array</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">33</td>
+<td><a href="https://leetcode.com/problems/search-in-rotated-sorted-array/" target="_blank" rel="noopener">Search in Rotated Sorted Array</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">2251</td>
+<td><a href="https://leetcode.com/problems/number-of-flowers-in-full-bloom/" target="_blank" rel="noopener">Number of Flowers in Full Bloom</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">704</td>
+<td><a href="https://leetcode.com/problems/binary-search/" target="_blank" rel="noopener">Binary Search</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">74</td>
+<td><a href="https://leetcode.com/problems/search-a-2d-matrix/" target="_blank" rel="noopener">Search a 2D Matrix</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">2300</td>
+<td><a href="https://leetcode.com/problems/successful-pairs-of-spells-and-potions/" target="_blank" rel="noopener">Successful Pairs of Spells and Potions</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">34</td>
+<td><a href="https://leetcode.com/problems/find-first-and-last-position-of-element-in-sorted-array/" target="_blank" rel="noopener">Find First and Last Position of Element in Sorted Array</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">153</td>
+<td><a href="https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/" target="_blank" rel="noopener">Find Minimum in Rotated Sorted Array</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">162</td>
+<td><a href="https://leetcode.com/problems/find-peak-element/" target="_blank" rel="noopener">Find Peak Element</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">981</td>
+<td><a href="https://leetcode.com/problems/time-based-key-value-store/" target="_blank" rel="noopener">Time Based Key-Value Store</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">4</td>
+<td><a href="https://leetcode.com/problems/median-of-two-sorted-arrays/" target="_blank" rel="noopener">Median of Two Sorted Arrays</a></td>
+<td>Extra practice</td>
+</tr>
+</tbody>
+</table></div>

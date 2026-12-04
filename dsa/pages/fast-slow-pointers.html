@@ -1,0 +1,109 @@
+<h1>8. Fast and slow pointers</h1>
+<p><em>Linked lists</em></p>
+<p><strong>In one line:</strong> Two pointers move through a linked list at different speeds or with a fixed gap.</p>
+<p><img alt="Fast and slow pointers diagram" src="visuals/fast_slow.svg" /></p>
+<h2>Spot it when</h2>
+<ul>
+<li>Middle of a list</li>
+<li>Cycle detection or cycle start</li>
+<li>k-th node from the end in one pass</li>
+<li>Palindrome list (find middle, reverse second half)</li>
+</ul>
+<h2>How it works</h2>
+<ol>
+<li>Middle: <code>slow</code> moves 1, <code>fast</code> moves 2. When <code>fast</code> hits the end, <code>slow</code> is the middle.</li>
+<li>Cycle: if <code>fast</code> ever equals <code>slow</code>, there is a cycle.</li>
+<li>Cycle start: reset one pointer to head; move both 1 step; they meet at the start.</li>
+<li>Gap of k: move <code>fast</code> k steps first, then move both until <code>fast</code> reaches the end.</li>
+</ol>
+<h2>Template (Python)</h2>
+<pre><code class="language-python">def middle(head):
+    slow = fast = head
+    while fast and fast.next:
+        slow = slow.next
+        fast = fast.next.next
+    return slow
+
+def has_cycle(head):
+    slow = fast = head
+    while fast and fast.next:
+        slow, fast = slow.next, fast.next.next
+        if slow is fast:
+            return True
+    return False
+</code></pre>
+<p><strong>Cost:</strong> O(n) time, O(1) memory (a visited set also works but costs O(n) memory).</p>
+<h2>Traps</h2>
+<ul>
+<li>Check <code>fast and fast.next</code> before <code>fast.next.next</code>.</li>
+<li>Even length: this template returns the second middle; start <code>fast = head.next</code> for the first.</li>
+<li>To delete the k-th from the end you need the node before it: use a dummy head.</li>
+</ul>
+<h2>Problems (11)</h2>
+<p>2 taught in the course, 4 from the course's bonus list, 5 extra practice. Work them top to bottom.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Problem</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">876</td>
+<td><a href="https://leetcode.com/problems/middle-of-the-linked-list/" target="_blank" rel="noopener">Middle of the Linked List</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">83</td>
+<td><a href="https://leetcode.com/problems/remove-duplicates-from-sorted-list/" target="_blank" rel="noopener">Remove Duplicates from Sorted List</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">2095</td>
+<td><a href="https://leetcode.com/problems/delete-the-middle-node-of-a-linked-list/" target="_blank" rel="noopener">Delete the Middle Node of a Linked List</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">19</td>
+<td><a href="https://leetcode.com/problems/remove-nth-node-from-end-of-list/" target="_blank" rel="noopener">Remove Nth Node From End of List</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">82</td>
+<td><a href="https://leetcode.com/problems/remove-duplicates-from-sorted-list-ii/" target="_blank" rel="noopener">Remove Duplicates from Sorted List II</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">1721</td>
+<td><a href="https://leetcode.com/problems/swapping-nodes-in-a-linked-list/" target="_blank" rel="noopener">Swapping Nodes in a Linked List</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">141</td>
+<td><a href="https://leetcode.com/problems/linked-list-cycle/" target="_blank" rel="noopener">Linked List Cycle</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">142</td>
+<td><a href="https://leetcode.com/problems/linked-list-cycle-ii/" target="_blank" rel="noopener">Linked List Cycle II</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">202</td>
+<td><a href="https://leetcode.com/problems/happy-number/" target="_blank" rel="noopener">Happy Number</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">287</td>
+<td><a href="https://leetcode.com/problems/find-the-duplicate-number/" target="_blank" rel="noopener">Find the Duplicate Number</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">160</td>
+<td><a href="https://leetcode.com/problems/intersection-of-two-linked-lists/" target="_blank" rel="noopener">Intersection of Two Linked Lists</a></td>
+<td>Extra practice</td>
+</tr>
+</tbody>
+</table></div>

@@ -1,0 +1,140 @@
+<h1>34. Dynamic programming: grids and two strings</h1>
+<p><em>Dynamic programming</em></p>
+<p><strong>In one line:</strong> A 2D table: grid cells, or prefixes of two strings. Each cell combines its neighbours above and to the left.</p>
+<p><img alt="Dynamic programming: grids and two strings diagram" src="visuals/dp_grid.svg" /></p>
+<h2>Spot it when</h2>
+<ul>
+<li>Count paths or min path sum in a grid moving right/down</li>
+<li>Two strings: LCS, edit distance, interleaving</li>
+<li>Palindromic substrings or subsequences (interval DP over i..j)</li>
+<li>Largest square of 1s</li>
+</ul>
+<h2>How it works</h2>
+<ol>
+<li>Grid: <code>dp[r][c]</code> from <code>dp[r-1][c]</code> and <code>dp[r][c-1]</code> (and diagonal if allowed).</li>
+<li>Strings: <code>dp[i][j]</code> over prefixes <code>a[:i]</code>, <code>b[:j]</code>; match moves diagonally, mismatch takes the best neighbour.</li>
+<li>Initialise row 0 and column 0 carefully (empty prefix, first row of the grid).</li>
+<li>Roll to one row when only the previous row is needed.</li>
+</ol>
+<h2>Template (Python)</h2>
+<pre><code class="language-python">def unique_paths_with_obstacles(grid):
+    R, C = len(grid), len(grid[0])
+    dp = [0] * C
+    dp[0] = 1
+    for r in range(R):
+        for c in range(C):
+            if grid[r][c] == 1:
+                dp[c] = 0
+            elif c &gt; 0:
+                dp[c] += dp[c - 1]       # above (old dp[c]) + left
+    return dp[-1]
+
+def lcs(a, b):
+    dp = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]
+    for i in range(1, len(a) + 1):
+        for j in range(1, len(b) + 1):
+            if a[i - 1] == b[j - 1]:
+                dp[i][j] = dp[i - 1][j - 1] + 1
+            else:
+                dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])
+    return dp[-1][-1]
+</code></pre>
+<p><strong>Cost:</strong> O(rows x cols) or O(len(a) x len(b)) time; memory reducible to one row.</p>
+<h2>Traps</h2>
+<ul>
+<li>Off-by-one between string index i-1 and table index i.</li>
+<li>Interval DP (palindromes): fill by increasing length, not by row.</li>
+</ul>
+<h2>Problems (16)</h2>
+<p>2 taught in the course, 2 from the course's bonus list, 12 extra practice. Work them top to bottom.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Problem</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">63</td>
+<td><a href="https://leetcode.com/problems/unique-paths-ii/" target="_blank" rel="noopener">Unique Paths II</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">931</td>
+<td><a href="https://leetcode.com/problems/minimum-falling-path-sum/" target="_blank" rel="noopener">Minimum Falling Path Sum</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">1035</td>
+<td><a href="https://leetcode.com/problems/uncrossed-lines/" target="_blank" rel="noopener">Uncrossed Lines</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">221</td>
+<td><a href="https://leetcode.com/problems/maximal-square/" target="_blank" rel="noopener">Maximal Square</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">62</td>
+<td><a href="https://leetcode.com/problems/unique-paths/" target="_blank" rel="noopener">Unique Paths</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">64</td>
+<td><a href="https://leetcode.com/problems/minimum-path-sum/" target="_blank" rel="noopener">Minimum Path Sum</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">120</td>
+<td><a href="https://leetcode.com/problems/triangle/" target="_blank" rel="noopener">Triangle</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1143</td>
+<td><a href="https://leetcode.com/problems/longest-common-subsequence/" target="_blank" rel="noopener">Longest Common Subsequence</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">72</td>
+<td><a href="https://leetcode.com/problems/edit-distance/" target="_blank" rel="noopener">Edit Distance</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">583</td>
+<td><a href="https://leetcode.com/problems/delete-operation-for-two-strings/" target="_blank" rel="noopener">Delete Operation for Two Strings</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">97</td>
+<td><a href="https://leetcode.com/problems/interleaving-string/" target="_blank" rel="noopener">Interleaving String</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">516</td>
+<td><a href="https://leetcode.com/problems/longest-palindromic-subsequence/" target="_blank" rel="noopener">Longest Palindromic Subsequence</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">5</td>
+<td><a href="https://leetcode.com/problems/longest-palindromic-substring/" target="_blank" rel="noopener">Longest Palindromic Substring</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">647</td>
+<td><a href="https://leetcode.com/problems/palindromic-substrings/" target="_blank" rel="noopener">Palindromic Substrings</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">174</td>
+<td><a href="https://leetcode.com/problems/dungeon-game/" target="_blank" rel="noopener">Dungeon Game</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">10</td>
+<td><a href="https://leetcode.com/problems/regular-expression-matching/" target="_blank" rel="noopener">Regular Expression Matching</a></td>
+<td>Extra practice</td>
+</tr>
+</tbody>
+</table></div>

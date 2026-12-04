@@ -1,0 +1,122 @@
+<h1>30. Backtracking: generating all candidates</h1>
+<p><em>Backtracking</em></p>
+<p><strong>In one line:</strong> Build each candidate one choice at a time; after exploring a choice, undo it and try the next.</p>
+<p><img alt="Backtracking: generating all candidates diagram" src="visuals/backtracking.svg" /></p>
+<h2>Spot it when</h2>
+<ul>
+<li>"Return all" subsets, permutations, combinations, paths</li>
+<li>Input is small (n &lt;= 15 to 20)</li>
+<li>Every arrangement must be listed (so exponential output is expected)</li>
+</ul>
+<h2>How it works</h2>
+<ol>
+<li>Write <code>backtrack(state)</code> where state is the partial answer (path) plus a position or <code>used</code> set.</li>
+<li>If the path is complete, record a COPY.</li>
+<li>For each valid next choice: add it, recurse, remove it.</li>
+<li>Subsets/combinations pass a <code>start</code> index so you don't revisit earlier elements.</li>
+</ol>
+<h2>Template (Python)</h2>
+<pre><code class="language-python">def subsets(nums):
+    out, path = [], []
+    def backtrack(start):
+        out.append(path[:])              # every node is a subset
+        for i in range(start, len(nums)):
+            path.append(nums[i])
+            backtrack(i + 1)
+            path.pop()                   # undo
+    backtrack(0)
+    return out
+
+def permutations(nums):
+    out, path, used = [], [], [False] * len(nums)
+    def backtrack():
+        if len(path) == len(nums):
+            out.append(path[:]); return
+        for i, x in enumerate(nums):
+            if not used[i]:
+                used[i] = True; path.append(x)
+                backtrack()
+                path.pop(); used[i] = False
+    backtrack()
+    return out
+</code></pre>
+<p><strong>Cost:</strong> Subsets O(n x 2^n), permutations O(n x n!), combinations O(k x C(n, k)).</p>
+<h2>Traps</h2>
+<ul>
+<li>Append <code>path[:]</code>, not <code>path</code> (the list keeps changing).</li>
+<li>Duplicates in input: sort, then skip <code>nums[i] == nums[i-1]</code> at the same depth (<code>i &gt; start</code>).</li>
+<li>Graph paths in a DAG need no visited set; general graphs do.</li>
+</ul>
+<h2>Problems (12)</h2>
+<p>2 taught in the course, 3 from the course's bonus list, 7 extra practice. Work them top to bottom.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Problem</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">797</td>
+<td><a href="https://leetcode.com/problems/all-paths-from-source-to-target/" target="_blank" rel="noopener">All Paths From Source to Target</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">17</td>
+<td><a href="https://leetcode.com/problems/letter-combinations-of-a-phone-number/" target="_blank" rel="noopener">Letter Combinations of a Phone Number</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">47</td>
+<td><a href="https://leetcode.com/problems/permutations-ii/" target="_blank" rel="noopener">Permutations II</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">491</td>
+<td><a href="https://leetcode.com/problems/non-decreasing-subsequences/" target="_blank" rel="noopener">Non-decreasing Subsequences</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">1415</td>
+<td><a href="https://leetcode.com/problems/the-k-th-lexicographical-string-of-all-happy-strings-of-length-n/" target="_blank" rel="noopener">The k-th Lexicographical String of All Happy Strings of Length n</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">78</td>
+<td><a href="https://leetcode.com/problems/subsets/" target="_blank" rel="noopener">Subsets</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">90</td>
+<td><a href="https://leetcode.com/problems/subsets-ii/" target="_blank" rel="noopener">Subsets II</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">46</td>
+<td><a href="https://leetcode.com/problems/permutations/" target="_blank" rel="noopener">Permutations</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">77</td>
+<td><a href="https://leetcode.com/problems/combinations/" target="_blank" rel="noopener">Combinations</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">784</td>
+<td><a href="https://leetcode.com/problems/letter-case-permutation/" target="_blank" rel="noopener">Letter Case Permutation</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1863</td>
+<td><a href="https://leetcode.com/problems/sum-of-all-subset-xor-totals/" target="_blank" rel="noopener">Sum of All Subset XOR Totals</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">2597</td>
+<td><a href="https://leetcode.com/problems/the-number-of-beautiful-subsets/" target="_blank" rel="noopener">The Number of Beautiful Subsets</a></td>
+<td>Extra practice</td>
+</tr>
+</tbody>
+</table></div>

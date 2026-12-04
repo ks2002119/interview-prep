@@ -1,0 +1,144 @@
+<h1>31. Backtracking: constrained search</h1>
+<p><em>Backtracking</em></p>
+<p><strong>In one line:</strong> Same choose / explore / undo loop, but prune hard: stop any branch that already breaks a rule.</p>
+<p><img alt="Backtracking: constrained search diagram" src="visuals/constrained_bt.svg" /></p>
+<h2>Spot it when</h2>
+<ul>
+<li>Sum to a target with limits (combination sums)</li>
+<li>Board puzzles: N-Queens, Sudoku, word search</li>
+<li>Valid strings: parentheses, IP addresses, palindrome partitions</li>
+<li>Fair distribution with a small n</li>
+</ul>
+<h2>How it works</h2>
+<ol>
+<li>Carry the remaining budget (target left, open brackets left) in the call.</li>
+<li>Prune: return as soon as the remainder goes negative or a rule is broken.</li>
+<li>Grids: mark the cell before recursing, restore it after.</li>
+<li>Order choices (sort) so pruning kicks in early.</li>
+</ol>
+<h2>Template (Python)</h2>
+<pre><code class="language-python">def combination_sum(candidates, target):
+    candidates.sort()
+    out, path = [], []
+    def backtrack(start, remaining):
+        if remaining == 0:
+            out.append(path[:]); return
+        for i in range(start, len(candidates)):
+            c = candidates[i]
+            if c &gt; remaining:
+                break                    # sorted: no later c fits
+            path.append(c)
+            backtrack(i, remaining - c)  # i: reuse allowed
+            path.pop()
+    backtrack(0, target)
+    return out
+
+def generate_parentheses(n):
+    out = []
+    def bt(s, open_, close):
+        if len(s) == 2 * n:
+            out.append(s); return
+        if open_ &lt; n:     bt(s + &quot;(&quot;, open_ + 1, close)
+        if close &lt; open_: bt(s + &quot;)&quot;, open_, close + 1)
+    bt(&quot;&quot;, 0, 0)
+    return out
+</code></pre>
+<p><strong>Cost:</strong> Exponential in the worst case; pruning is what makes it pass.</p>
+<h2>Traps</h2>
+<ul>
+<li>Restore grid cells on every return path.</li>
+<li>Word Search II: put the words in a trie and walk the board once, not once per word.</li>
+</ul>
+<h2>Problems (16)</h2>
+<p>3 taught in the course, 5 from the course's bonus list, 8 extra practice. Work them top to bottom.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Problem</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">22</td>
+<td><a href="https://leetcode.com/problems/generate-parentheses/" target="_blank" rel="noopener">Generate Parentheses</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">967</td>
+<td><a href="https://leetcode.com/problems/numbers-with-same-consecutive-differences/" target="_blank" rel="noopener">Numbers With Same Consecutive Differences</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">216</td>
+<td><a href="https://leetcode.com/problems/combination-sum-iii/" target="_blank" rel="noopener">Combination Sum III</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">40</td>
+<td><a href="https://leetcode.com/problems/combination-sum-ii/" target="_blank" rel="noopener">Combination Sum II</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">2305</td>
+<td><a href="https://leetcode.com/problems/fair-distribution-of-cookies/" target="_blank" rel="noopener">Fair Distribution of Cookies</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">93</td>
+<td><a href="https://leetcode.com/problems/restore-ip-addresses/" target="_blank" rel="noopener">Restore IP Addresses</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">131</td>
+<td><a href="https://leetcode.com/problems/palindrome-partitioning/" target="_blank" rel="noopener">Palindrome Partitioning</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">980</td>
+<td><a href="https://leetcode.com/problems/unique-paths-iii/" target="_blank" rel="noopener">Unique Paths III</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">39</td>
+<td><a href="https://leetcode.com/problems/combination-sum/" target="_blank" rel="noopener">Combination Sum</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">79</td>
+<td><a href="https://leetcode.com/problems/word-search/" target="_blank" rel="noopener">Word Search</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">51</td>
+<td><a href="https://leetcode.com/problems/n-queens/" target="_blank" rel="noopener">N-Queens</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">52</td>
+<td><a href="https://leetcode.com/problems/n-queens-ii/" target="_blank" rel="noopener">N-Queens II</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">37</td>
+<td><a href="https://leetcode.com/problems/sudoku-solver/" target="_blank" rel="noopener">Sudoku Solver</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">212</td>
+<td><a href="https://leetcode.com/problems/word-search-ii/" target="_blank" rel="noopener">Word Search II</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">698</td>
+<td><a href="https://leetcode.com/problems/partition-to-k-equal-sum-subsets/" target="_blank" rel="noopener">Partition to K Equal Sum Subsets</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">473</td>
+<td><a href="https://leetcode.com/problems/matchsticks-to-square/" target="_blank" rel="noopener">Matchsticks to Square</a></td>
+<td>Extra practice</td>
+</tr>
+</tbody>
+</table></div>

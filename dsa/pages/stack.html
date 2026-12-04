@@ -1,0 +1,124 @@
+<h1>11. Stacks</h1>
+<p><em>Stacks and queues</em></p>
+<p><strong>In one line:</strong> Last in, first out. Use when the most recent unmatched item decides what happens next.</p>
+<p><img alt="Stacks diagram" src="visuals/stack.svg" /></p>
+<h2>Spot it when</h2>
+<ul>
+<li>Matching pairs: brackets, tags</li>
+<li>Undo / backspace / remove adjacent duplicates</li>
+<li>Evaluate expressions, decode nested strings</li>
+<li>Simulate a path (<code>..</code> goes up a directory)</li>
+</ul>
+<h2>How it works</h2>
+<ol>
+<li>Push items you can't resolve yet.</li>
+<li>When the current item resolves the top, pop and act.</li>
+<li>At the end, whatever is left is unresolved (often means invalid, or is the answer).</li>
+</ol>
+<h2>Template (Python)</h2>
+<pre><code class="language-python">def is_valid(s):
+    match = {&quot;)&quot;: &quot;(&quot;, &quot;]&quot;: &quot;[&quot;, &quot;}&quot;: &quot;{&quot;}
+    stack = []
+    for ch in s:
+        if ch in match:
+            if not stack or stack.pop() != match[ch]:
+                return False
+        else:
+            stack.append(ch)
+    return not stack
+</code></pre>
+<p><strong>Cost:</strong> O(n) time, O(n) memory.</p>
+<h2>Traps</h2>
+<ul>
+<li>Popping an empty stack: check first.</li>
+<li>Strings as stacks: use a list and join at the end.</li>
+<li>Min Stack: push (value, current_min) pairs so <code>getMin</code> stays O(1).</li>
+</ul>
+<h2>Problems (15)</h2>
+<p>2 taught in the course, 6 from the course's bonus list, 7 extra practice. Work them top to bottom.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Problem</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">71</td>
+<td><a href="https://leetcode.com/problems/simplify-path/" target="_blank" rel="noopener">Simplify Path</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">1544</td>
+<td><a href="https://leetcode.com/problems/make-the-string-great/" target="_blank" rel="noopener">Make The String Great</a></td>
+<td>Course lesson</td>
+</tr>
+<tr>
+<td style="text-align: right;">2390</td>
+<td><a href="https://leetcode.com/problems/removing-stars-from-a-string/" target="_blank" rel="noopener">Removing Stars From a String</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">232</td>
+<td><a href="https://leetcode.com/problems/implement-queue-using-stacks/" target="_blank" rel="noopener">Implement Queue using Stacks</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">2434</td>
+<td><a href="https://leetcode.com/problems/using-a-robot-to-print-the-lexicographically-smallest-string/" target="_blank" rel="noopener">Using a Robot to Print the Lexicographically Smallest String</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">946</td>
+<td><a href="https://leetcode.com/problems/validate-stack-sequences/" target="_blank" rel="noopener">Validate Stack Sequences</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">735</td>
+<td><a href="https://leetcode.com/problems/asteroid-collision/" target="_blank" rel="noopener">Asteroid Collision</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">155</td>
+<td><a href="https://leetcode.com/problems/min-stack/" target="_blank" rel="noopener">Min Stack</a></td>
+<td>Course bonus</td>
+</tr>
+<tr>
+<td style="text-align: right;">20</td>
+<td><a href="https://leetcode.com/problems/valid-parentheses/" target="_blank" rel="noopener">Valid Parentheses</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1047</td>
+<td><a href="https://leetcode.com/problems/remove-all-adjacent-duplicates-in-string/" target="_blank" rel="noopener">Remove All Adjacent Duplicates In String</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">844</td>
+<td><a href="https://leetcode.com/problems/backspace-string-compare/" target="_blank" rel="noopener">Backspace String Compare</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">150</td>
+<td><a href="https://leetcode.com/problems/evaluate-reverse-polish-notation/" target="_blank" rel="noopener">Evaluate Reverse Polish Notation</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">394</td>
+<td><a href="https://leetcode.com/problems/decode-string/" target="_blank" rel="noopener">Decode String</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1249</td>
+<td><a href="https://leetcode.com/problems/minimum-remove-to-make-valid-parentheses/" target="_blank" rel="noopener">Minimum Remove to Make Valid Parentheses</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">224</td>
+<td><a href="https://leetcode.com/problems/basic-calculator/" target="_blank" rel="noopener">Basic Calculator</a></td>
+<td>Extra practice</td>
+</tr>
+</tbody>
+</table></div>

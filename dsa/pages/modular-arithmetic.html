@@ -1,0 +1,78 @@
+<h1>38. Modular arithmetic</h1>
+<p><em>Bonus techniques</em></p>
+<p><strong>In one line:</strong> "Return the answer modulo 10^9 + 7": reduce after every operation so numbers stay small.</p>
+<p><img alt="Modular arithmetic diagram" src="visuals/modular.svg" /></p>
+<h2>Spot it when</h2>
+<ul>
+<li>The statement asks for the answer mod 10^9 + 7</li>
+<li>Counting problems whose answers explode (DP counts, combinatorics)</li>
+<li>Fast power: x^n for huge n</li>
+</ul>
+<h2>How it works</h2>
+<ol>
+<li>Apply <code>% MOD</code> after every addition and multiplication inside loops.</li>
+<li>Subtraction: add MOD before taking the remainder to stay non-negative.</li>
+<li>Powers: <code>pow(base, exp, MOD)</code> (fast exponentiation by squaring).</li>
+<li>Division: multiply by the modular inverse <code>pow(b, MOD - 2, MOD)</code> (MOD prime).</li>
+</ol>
+<h2>Template (Python)</h2>
+<pre><code class="language-python">MOD = 10**9 + 7
+
+def fast_pow(base, exp, mod=MOD):       # what pow(base, exp, mod) does
+    result = 1
+    base %= mod
+    while exp:
+        if exp &amp; 1:
+            result = result * base % mod
+        base = base * base % mod
+        exp &gt;&gt;= 1
+    return result
+
+def count_good_numbers(n):
+    even, odd = (n + 1) // 2, n // 2
+    return pow(5, even, MOD) * pow(4, odd, MOD) % MOD
+</code></pre>
+<p><strong>Cost:</strong> O(log exp) for fast power; O(1) per reduced operation.</p>
+<h2>Traps</h2>
+<ul>
+<li>Reducing only at the end is wrong in fixed-width languages (overflow) and slow in Python.</li>
+<li>Don't take max/min of values after reducing mod: the order is lost.</li>
+</ul>
+<h2>Problems (5)</h2>
+<p>0 taught in the course, 0 from the course's bonus list, 5 extra practice. Work them top to bottom.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>Problem</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1922</td>
+<td><a href="https://leetcode.com/problems/count-good-numbers/" target="_blank" rel="noopener">Count Good Numbers</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">50</td>
+<td><a href="https://leetcode.com/problems/powx-n/" target="_blank" rel="noopener">Pow(x, n)</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">372</td>
+<td><a href="https://leetcode.com/problems/super-pow/" target="_blank" rel="noopener">Super Pow</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">62</td>
+<td><a href="https://leetcode.com/problems/unique-paths/" target="_blank" rel="noopener">Unique Paths</a></td>
+<td>Extra practice</td>
+</tr>
+<tr>
+<td style="text-align: right;">1569</td>
+<td><a href="https://leetcode.com/problems/number-of-ways-to-reorder-array-to-get-same-bst/" target="_blank" rel="noopener">Number of Ways to Reorder Array to Get Same BST</a></td>
+<td>Extra practice</td>
+</tr>
+</tbody>
+</table></div>
