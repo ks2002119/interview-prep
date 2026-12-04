@@ -1,0 +1,51 @@
+<h1>33. Stream Windows, Event Time and Watermarks</h1>
+<blockquote>
+<p>Streaming aggregations group unbounded data into windows. Grouping by when events <strong>happened</strong> (event time) is correct but requires deciding how long to wait for late events: that's what a watermark does.</p>
+</blockquote>
+<h2>Window types</h2>
+<pre><code>Tumbling (1 min):   |----|----|----|        fixed, non-overlapping
+Sliding (5 min every 1 min):  overlapping windows, each event in several
+Session (gap 30 min): |--- activity ---|   gap   |-- activity --|
+Global + trigger:   one window, emit on count/time triggers
+</code></pre>
+<h2>Event time vs processing time</h2>
+<ul>
+<li><strong>Event time:</strong> timestamp when the click happened (set at the source).</li>
+<li><strong>Processing time:</strong> when the stream processor saw it.</li>
+<li>Mobile clients go offline, networks retry, partitions lag: events arrive <strong>out of order and late</strong>. Counting by processing time puts clicks in the wrong minute.</li>
+</ul>
+<h2>Watermark</h2>
+<ul>
+<li>A watermark W(t) is the processor's assertion: "I believe no more events with event time &lt; t will arrive."</li>
+<li>Typically <code>max event time seen - allowed lateness</code> (e.g., 30 s), per partition, combined as the minimum across inputs.</li>
+<li>When the watermark passes a window's end, the window fires (emits a result).</li>
+</ul>
+<h2>Late data</h2>
+<p>Events older than the watermark:
+1. <strong>Drop</strong> (and count them for monitoring).
+2. <strong>Allowed lateness:</strong> keep window state a bit longer and emit <strong>updated</strong> results (consumers must handle upserts).
+3. <strong>Side output</strong> to a correction path / batch recompute.</p>
+<h2>Triggers and accumulation (Dataflow model)</h2>
+<ul>
+<li>Emit <strong>early</strong> speculative results (every 10 s), the <strong>on-time</strong> result at the watermark, and <strong>late</strong> updates.</li>
+<li>Each emission either <strong>discards</strong> (deltas) or <strong>accumulates</strong> (running totals) prior output.</li>
+</ul>
+<h2>Exactly-once effect for windowed counts</h2>
+<ul>
+<li>Dedupe events by id before counting (state store keyed by event id with TTL).</li>
+<li>Checkpoint operator state and input offsets together (Flink checkpoints, Kafka Streams changelog), and write outputs idempotently (upsert by <code>(ad_id, window_start)</code>).</li>
+</ul>
+<h2>Interview script</h2>
+<ul>
+<li>"Clicks are counted in one-minute tumbling windows by event time; the watermark allows 30 seconds of lateness; later clicks go to a side output, and a nightly batch over the raw log produces billing-exact numbers. Outputs are upserts keyed by ad and window, so replays are safe."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c32-log-based-brokers-kafka">32 Kafka</a>, <a href="#c34-lambda-vs-kappa">34 Lambda/Kappa</a>, <a href="#c23-count-min-sketch-and-top-k">23 Top-K</a>, <a href="#c02-delivery-semantics">02 Delivery semantics</a></p>
+<h2>References</h2>
+<ul>
+<li>Akidau et al., The Dataflow Model (VLDB 2015): https://www.vldb.org/pvldb/vol8/p1792-Akidau.pdf</li>
+<li>Tyler Akidau, The world beyond batch: Streaming 101: https://www.oreilly.com/radar/the-world-beyond-batch-streaming-101/</li>
+<li>Tyler Akidau, The world beyond batch: Streaming 102: https://www.oreilly.com/radar/the-world-beyond-batch-streaming-102/</li>
+<li>Apache Flink docs, Timely Stream Processing (event time, watermarks): https://nightlies.apache.org/flink/flink-docs-stable/docs/concepts/time/</li>
+<li>Apache Flink docs, Windows: https://nightlies.apache.org/flink/flink-docs-stable/docs/dev/datastream/operators/windows/</li>
+</ul>

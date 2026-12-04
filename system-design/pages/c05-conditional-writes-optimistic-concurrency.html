@@ -1,0 +1,74 @@
+<h1>05. Conditional Writes and Optimistic Concurrency</h1>
+<blockquote>
+<p>"Write this only if the row still looks the way I read it." Detects lost updates without holding locks.</p>
+</blockquote>
+<h2>The lost update problem</h2>
+<pre><code>A reads stock = 5        B reads stock = 5
+A writes stock = 4       B writes stock = 4     &lt;-- one sale lost
+</code></pre>
+<h2>Options</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>How</th>
+<th>Best when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Pessimistic lock</strong></td>
+<td><code>SELECT ... FOR UPDATE</code>, others wait</td>
+<td>high contention, short transactions</td>
+</tr>
+<tr>
+<td><strong>Optimistic (version / CAS)</strong></td>
+<td>read version v, <code>UPDATE ... WHERE id=? AND version=v</code>, retry if 0 rows</td>
+<td>low contention, distributed stores</td>
+</tr>
+<tr>
+<td><strong>Atomic operation</strong></td>
+<td><code>UPDATE stock = stock - 1 WHERE stock &gt; 0</code></td>
+<td>single-row arithmetic</td>
+</tr>
+<tr>
+<td><strong>Insert-if-not-exists</strong></td>
+<td>unique constraint, <code>PutItem</code> with <code>attribute_not_exists</code></td>
+<td>claiming a seat, assigning a sequence number</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Optimistic flow</h2>
+<pre><code>row = SELECT id, seat_state, version FROM seats WHERE id = 42
+if row.seat_state != 'free': fail
+n = UPDATE seats SET seat_state='held', holder=:u, version=version+1
+      WHERE id=42 AND version=:row.version
+if n == 0: conflict -&gt; re-read and retry (bounded) or tell the user it's gone
+</code></pre>
+<p>Same idea in other systems:
+- <strong>DynamoDB:</strong> <code>ConditionExpression</code>.
+- <strong>Cosmos DB / Azure Blob / S3 / HTTP:</strong> <code>If-Match: &lt;ETag&gt;</code> returns 412 Precondition Failed on mismatch.
+- <strong>Redis:</strong> <code>WATCH</code>/<code>MULTI</code>/<code>EXEC</code>, or a Lua script.
+- <strong>etcd:</strong> transactions comparing <code>mod_revision</code>.</p>
+<h2>Gotchas</h2>
+<ul>
+<li>Under heavy contention optimistic retries thrash; switch to queueing (serialize per key) or pessimistic locking.</li>
+<li>Retries must re-read and re-validate business rules, not just resend.</li>
+<li>Read-modify-write across <strong>multiple</strong> rows needs a transaction with an appropriate isolation level (serializable or explicit locks); a single-row version check doesn't protect invariants spanning rows (write skew).</li>
+</ul>
+<h2>Interview script</h2>
+<ul>
+<li>"Holding a seat is a conditional write on the seat's version; if it fails, someone else got it, and we tell the user immediately."</li>
+<li>"Sequence assignment uses insert-if-not-exists on (conv_id, seq), so a stale owner after failover can't create a duplicate."</li>
+<li><strong>Probe:</strong> "Flash sale with 1M people on 1K seats?" Contention is extreme, so add a waiting room to cap concurrency, or pre-shard inventory into buckets.</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c04-lease-and-fencing-token">04 Fencing token</a>, <a href="#c01-idempotency-key">01 Idempotency key</a>, <a href="#c50-hot-partitions">50 Hot partitions</a></p>
+<h2>References</h2>
+<ul>
+<li>Kung and Robinson, On Optimistic Methods for Concurrency Control (ACM TODS 1981): https://dl.acm.org/doi/10.1145/319566.319567</li>
+<li>Martin Fowler, Optimistic Offline Lock: https://martinfowler.com/eaaCatalog/optimisticOfflineLock.html</li>
+<li>AWS DynamoDB Developer Guide, Condition expressions: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.ConditionExpressions.html</li>
+<li>Microsoft Learn, Transactions and optimistic concurrency control in Azure Cosmos DB: https://learn.microsoft.com/en-us/azure/cosmos-db/nosql/database-transactions-optimistic-concurrency</li>
+<li>PostgreSQL documentation, Concurrency Control (MVCC): https://www.postgresql.org/docs/current/mvcc.html</li>
+</ul>

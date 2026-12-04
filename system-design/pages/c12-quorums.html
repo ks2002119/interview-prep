@@ -1,0 +1,71 @@
+<h1>12. Quorums (R + W &gt; N)</h1>
+<blockquote>
+<p>With N replicas, require W acks per write and R responses per read. If R + W &gt; N, every read set overlaps every write set, so a read contacts at least one replica with the latest acknowledged write.</p>
+</blockquote>
+<h2>The arithmetic</h2>
+<pre><code>N = 3 replicas: A B C
+W = 2: write acked by A, B
+R = 2: read from B, C      -&gt; overlap at B, which has the new value
+</code></pre>
+<p>Pick the newest response by <strong>version</strong> (timestamp or version vector), not by majority vote.</p>
+<h2>Common settings (N = 3)</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>W</th>
+<th>R</th>
+<th>Property</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2</td>
+<td>2</td>
+<td>balanced, tolerates 1 node down for both reads and writes</td>
+</tr>
+<tr>
+<td>3</td>
+<td>1</td>
+<td>fast reads, writes fail if any node is down</td>
+</tr>
+<tr>
+<td>1</td>
+<td>3</td>
+<td>fast writes, reads fail if any node is down</td>
+</tr>
+<tr>
+<td>1</td>
+<td>1</td>
+<td>fastest, <strong>no overlap</strong>: eventual consistency only</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Failure tolerance:</strong> writes survive N - W failures, reads survive N - R failures.</p>
+<h2>Supporting mechanisms</h2>
+<ul>
+<li><strong>Read repair:</strong> if a read sees a stale replica, write the newest value back to it.</li>
+<li><strong>Hinted handoff</strong> keeps writes available when a replica is down (<a href="#c13-hinted-handoff">13</a>).</li>
+<li><strong>Anti-entropy</strong> with Merkle trees fixes replicas that missed writes (<a href="#c14-merkle-tree-anti-entropy">14</a>).</li>
+</ul>
+<h2>Why R + W &gt; N is not linearizability</h2>
+<ul>
+<li><strong>Sloppy quorums:</strong> with hinted handoff, the W acks may come from nodes outside the key's home replicas, so the overlap argument breaks.</li>
+<li><strong>Concurrent writes</strong> with LWW can silently drop one.</li>
+<li>A write that failed (fewer than W acks) may still exist on some replicas and be returned by later reads.</li>
+<li>Cassandra's <code>QUORUM</code> / <code>LOCAL_QUORUM</code> gives strong-ish reads in practice; true linearizable operations need consensus (Cassandra's lightweight transactions use Paxos).</li>
+</ul>
+<h2>Probabilistically bounded staleness (PBS)</h2>
+<p>Even R + W &lt;= N is usually fresh within milliseconds; Bailis et al. quantified "how eventual is eventual".</p>
+<h2>Interview script</h2>
+<ul>
+<li>"N = 3 across three zones with QUORUM reads and writes, so we survive one zone loss with no stale reads in normal operation; for strict uniqueness I'd use a conditional write backed by consensus."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c11-replication-models">11 Replication</a>, <a href="#c13-hinted-handoff">13 Hinted handoff</a>, <a href="#c15-lww-and-vector-clocks">15 LWW and vector clocks</a>, <a href="#c16-consensus-raft-paxos">16 Consensus</a></p>
+<h2>References</h2>
+<ul>
+<li>DeCandia et al., Dynamo (SOSP 2007), section 4.5: https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf</li>
+<li>Gifford, Weighted Voting for Replicated Data (SOSP 1979): https://dl.acm.org/doi/10.1145/800215.806583</li>
+<li>Apache Cassandra documentation, Dynamo (replication, consistency levels): https://cassandra.apache.org/doc/latest/cassandra/architecture/dynamo.html</li>
+<li>Bailis et al., Probabilistically Bounded Staleness: http://pbs.cs.berkeley.edu/</li>
+</ul>

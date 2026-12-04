@@ -1,0 +1,58 @@
+<h1>38. Load Shedding, Admission Control, Circuit Breakers, Retries</h1>
+<blockquote>
+<p>The tools that keep an overloaded or partially failing system from collapsing: reject excess work early, stop calling broken dependencies, and retry in a way that doesn't multiply the load.</p>
+</blockquote>
+<h2>Admission control and load shedding</h2>
+<ul>
+<li><strong>Admission control:</strong> decide at the front door whether to accept a request, based on current capacity (in-flight count, queue depth, CPU, GPU memory). Rejecting fast (503/429) is far cheaper than accepting and timing out.</li>
+<li><strong>Load shedding:</strong> under overload, drop work by <strong>priority</strong>: background jobs, then free tier, then non-critical reads, keeping critical paths (checkout, login) alive.</li>
+<li><strong>Deadline propagation:</strong> pass the remaining time budget downstream (gRPC deadlines); drop work whose caller has already given up.</li>
+<li><strong>Concurrency limits</strong> (adaptive, like TCP congestion control, e.g., Netflix concurrency-limits) adjust automatically to latency.</li>
+</ul>
+<h2>Cascading failure</h2>
+<pre><code>DB slows -&gt; app threads block -&gt; app slows -&gt; LB retries -&gt; more load on DB -&gt; everything down
+</code></pre>
+<p>Causes: unbounded queues, retries at every layer, no timeouts, synchronized clients.</p>
+<h2>Timeouts</h2>
+<ul>
+<li>Every remote call needs a timeout, set from the dependency's p99.9 plus margin, not "30 s default".</li>
+<li>Total budget across layers: inner timeouts shorter than outer.</li>
+</ul>
+<h2>Retries done right</h2>
+<ol>
+<li><strong>Only retry idempotent operations</strong> (or use idempotency keys, <a href="#c01-idempotency-key">01</a>).</li>
+<li><strong>Exponential backoff with jitter:</strong> <code>sleep = random(0, min(cap, base × 2^attempt))</code> ("full jitter"). Jitter de-synchronizes clients.</li>
+<li><strong>Cap attempts</strong> (e.g., 3) and <strong>retry at one layer only</strong>. Retrying 3x at each of 3 layers = up to 27x load.</li>
+<li><strong>Retry budget / token bucket for retries:</strong> allow retries only up to ~10% of normal traffic.</li>
+<li>Don't retry on 4xx (except 429 with Retry-After) or on overload signals.</li>
+</ol>
+<h2>Circuit breaker</h2>
+<pre><code>CLOSED --(failure rate &gt; threshold)--&gt; OPEN --(after cooldown)--&gt; HALF-OPEN
+   ^                                                                 |
+   +-----------(trial requests succeed)-------------------------------+
+                         (trial fails) -&gt; OPEN
+</code></pre>
+<ul>
+<li><strong>Open:</strong> fail fast (or serve a fallback/cached result) without calling the dependency, giving it time to recover.</li>
+<li>Per dependency (and per endpoint if they fail independently).</li>
+</ul>
+<h2>Bulkheads</h2>
+<p>Isolate resources (thread pools, connection pools, queues, cells) per dependency or tenant so one failure can't consume everything. <strong>Cell-based architecture</strong> applies the same idea at the infrastructure level.</p>
+<h2>Interview script</h2>
+<ul>
+<li>"Each call has a deadline; retries are idempotent, capped at 3 with full-jitter backoff at a single layer; circuit breakers per dependency; under overload the gateway sheds free-tier and background traffic first; bulkheads per tenant tier."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c35-backpressure">35 Backpressure</a>, <a href="#c36-rate-limiting-algorithms">36 Rate limiting</a>, <a href="#c07-reconciliation-and-effect-unknown">07 Effect unknown</a></p>
+<h2>References</h2>
+<ul>
+<li>Google SRE Book, Handling Overload: https://sre.google/sre-book/handling-overload/</li>
+<li>Google SRE Book, Addressing Cascading Failures: https://sre.google/sre-book/addressing-cascading-failures/</li>
+<li>AWS Builders' Library, Using load shedding to avoid overload: https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/</li>
+<li>AWS Builders' Library, Timeouts, retries, and backoff with jitter: https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/</li>
+<li>AWS Architecture Blog, Exponential Backoff And Jitter: https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/</li>
+<li>Martin Fowler, CircuitBreaker: https://martinfowler.com/bliki/CircuitBreaker.html</li>
+<li>Microsoft Azure Architecture Center, Circuit Breaker pattern: https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker</li>
+<li>Microsoft Azure Architecture Center, Retry pattern: https://learn.microsoft.com/en-us/azure/architecture/patterns/retry</li>
+<li>Microsoft Azure Architecture Center, Bulkhead pattern: https://learn.microsoft.com/en-us/azure/architecture/patterns/bulkhead</li>
+</ul>

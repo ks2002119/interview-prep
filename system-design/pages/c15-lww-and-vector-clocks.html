@@ -1,0 +1,52 @@
+<h1>15. Conflict Resolution: Last-Write-Wins, Lamport Clocks, Vector Clocks</h1>
+<blockquote>
+<p>When replicas accept writes independently, you need a rule for which version wins or how to merge. LWW is simple and lossy; vector clocks detect true concurrency so nothing is silently dropped.</p>
+</blockquote>
+<h2>Last-write-wins (LWW)</h2>
+<ul>
+<li>Attach a timestamp; keep the highest.</li>
+<li><strong>Silently drops</strong> one of two concurrent writes.</li>
+<li>Depends on clocks: a node with a fast clock "wins" even when its write was earlier. NTP skew of tens of ms is normal.</li>
+<li><strong>Fine for:</strong> presence, "last seen", caches, idempotent overwrites. <strong>Not fine for:</strong> carts, counters, documents.</li>
+</ul>
+<h2>Lamport clock</h2>
+<ul>
+<li>Each node keeps a counter; increment on every event; on receive, <code>counter = max(local, received) + 1</code>.</li>
+<li>Gives a <strong>total order consistent with causality</strong> (if A caused B, then L(A) &lt; L(B)).</li>
+<li>But L(A) &lt; L(B) does <strong>not</strong> mean A caused B; it can't detect concurrency.</li>
+</ul>
+<h2>Vector clock (version vector)</h2>
+<ul>
+<li>Each version carries a counter <strong>per node</strong>: <code>{A:2, B:1}</code>.</li>
+<li>Compare two versions:</li>
+<li>every entry of X &lt;= Y's: X <strong>happened before</strong> Y, discard X.</li>
+<li>some entries bigger on each side: <strong>concurrent</strong>, keep both as <strong>siblings</strong>.</li>
+</ul>
+<pre><code>Client1 via A: {A:1}           cart = [book]
+Client2 via B: {B:1}           cart = [pen]     -&gt; concurrent with {A:1}
+Read returns siblings; app merges: [book, pen], writes {A:1, B:1} + increments
+</code></pre>
+<ul>
+<li>The application (or a CRDT) merges siblings. Dynamo's cart merged by union (which can resurrect deleted items).</li>
+</ul>
+<h2>Practical issues</h2>
+<ul>
+<li>Vectors grow with the number of writers; Dynamo truncated old entries. <strong>Dotted version vectors</strong> (Riak) fix sibling explosion.</li>
+<li>Hybrid Logical Clocks (HLC) combine physical time with Lamport counters: close to wall-clock time, causally consistent; used by CockroachDB, MongoDB.</li>
+<li>Spanner uses <strong>TrueTime</strong> (GPS + atomic clocks with bounded uncertainty) and waits out the uncertainty to give real-time ordering.</li>
+</ul>
+<h2>Interview script</h2>
+<ul>
+<li>"Presence can be LWW. For anything a user edits concurrently, I'd keep concurrent versions with version vectors or use a CRDT, so we never silently drop a write."</li>
+<li><strong>Probe:</strong> "Why not timestamps?" Clock skew; the later write can carry the earlier timestamp.</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c21-crdt">21 CRDT</a>, <a href="#c11-replication-models">11 Replication</a>, <a href="#c12-quorums">12 Quorums</a></p>
+<h2>References</h2>
+<ul>
+<li>Leslie Lamport, Time, Clocks, and the Ordering of Events in a Distributed System (CACM 1978): https://lamport.azurewebsites.net/pubs/time-clocks.pdf</li>
+<li>DeCandia et al., Dynamo (SOSP 2007), section 4.4 Data Versioning: https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf</li>
+<li>Vector clock: https://en.wikipedia.org/wiki/Vector_clock</li>
+<li>Kulkarni et al., Logical Physical Clocks (Hybrid Logical Clocks): https://cse.buffalo.edu/tech-reports/2014-04.pdf</li>
+<li>Martin Kleppmann, Designing Data-Intensive Applications, chapter 5 (detecting concurrent writes): https://dataintensive.net/</li>
+</ul>

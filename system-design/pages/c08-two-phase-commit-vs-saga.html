@@ -1,0 +1,85 @@
+<h1>08. Two-phase Commit vs Saga</h1>
+<blockquote>
+<p>Two ways to keep several systems consistent. 2PC makes them commit atomically but blocks on failure; a saga runs local transactions in sequence and undoes them with compensations.</p>
+</blockquote>
+<h2>Two-phase commit (2PC)</h2>
+<pre><code>Coordinator             Participant A        Participant B
+  PREPARE  ------------&gt;   lock, write log      lock, write log
+           &lt;------------   YES                  YES
+  COMMIT   ------------&gt;   commit, unlock       commit, unlock
+</code></pre>
+<ul>
+<li>Phase 1: every participant promises it <strong>can</strong> commit (durably logged, locks held).</li>
+<li>Phase 2: coordinator decides commit (all yes) or abort (any no) and tells everyone.</li>
+<li><strong>Problem:</strong> if the coordinator crashes after PREPARE, participants are stuck holding locks ("in doubt") until it recovers. Latency = 2 round trips + slowest participant. Availability = product of all participants.</li>
+<li><strong>Where it's fine:</strong> inside one database or tightly coupled systems (XA, Spanner uses 2PC over Paxos groups so the coordinator itself is replicated).</li>
+</ul>
+<h2>Saga</h2>
+<p>A sequence of local transactions T1..Tn; each has a compensating transaction C1..Cn.</p>
+<pre><code>Book trip: T1 reserve flight -&gt; T2 reserve hotel -&gt; T3 charge card
+If T3 fails: run C2 cancel hotel, C1 cancel flight
+</code></pre>
+<p><strong>Two coordination styles:</strong>
+| Style | How | Pros | Cons |
+|---|---|---|---|
+| Choreography | each service reacts to events and emits the next | no central component | hard to see the flow, cycles |
+| Orchestration | a workflow engine calls each step (Temporal, Step Functions, Durable Functions) | visible, testable, timeouts | central orchestrator to run |</p>
+<h2>Saga rules</h2>
+<ul>
+<li>Steps and compensations must be <strong>idempotent</strong> (they will be retried).</li>
+<li>Compensation is a <strong>semantic undo</strong>, not a rollback: you can't un-send an email, you send a correction.</li>
+<li>No isolation: other transactions can see intermediate states. Mitigate with "pending" states, semantic locks, and ordering risky/irreversible steps <strong>last</strong> (charge the card after reservations succeed).</li>
+<li>Persist saga state (outbox + workflow log) so it survives crashes.</li>
+</ul>
+<h2>Comparison</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>2PC</th>
+<th>Saga</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Consistency</td>
+<td>atomic</td>
+<td>eventual</td>
+</tr>
+<tr>
+<td>Isolation</td>
+<td>yes (locks)</td>
+<td>no</td>
+</tr>
+<tr>
+<td>Availability</td>
+<td>low (all must be up)</td>
+<td>high</td>
+</tr>
+<tr>
+<td>Latency</td>
+<td>blocking</td>
+<td>async</td>
+</tr>
+<tr>
+<td>Complexity</td>
+<td>protocol</td>
+<td>compensation logic</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Interview script</h2>
+<ul>
+<li>"Across services I'd use an orchestrated saga with idempotent steps and compensations, putting the irreversible step last, rather than 2PC, which couples availability and blocks on coordinator failure."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c03-outbox-pattern">03 Outbox</a>, <a href="#c01-idempotency-key">01 Idempotency key</a>, <a href="#c16-consensus-raft-paxos">16 Consensus</a></p>
+<h2>References</h2>
+<ul>
+<li>Garcia-Molina and Salem, Sagas (SIGMOD 1987): https://www.cs.cornell.edu/andru/cs711/2002fa/reading/sagas.pdf</li>
+<li>Chris Richardson, Pattern: Saga: https://microservices.io/patterns/data/saga.html</li>
+<li>Microsoft Azure Architecture Center, Saga design pattern: https://learn.microsoft.com/en-us/azure/architecture/patterns/saga</li>
+<li>Microsoft Azure Architecture Center, Compensating Transaction pattern: https://learn.microsoft.com/en-us/azure/architecture/patterns/compensating-transaction</li>
+<li>Two-phase commit protocol: https://en.wikipedia.org/wiki/Two-phase_commit_protocol</li>
+<li>Corbett et al., Spanner: Google's Globally-Distributed Database (OSDI 2012): https://static.googleusercontent.com/media/research.google.com/en//archive/spanner-osdi2012.pdf</li>
+</ul>

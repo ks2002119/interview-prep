@@ -1,0 +1,68 @@
+<h1>20. Operational Transformation (OT)</h1>
+<blockquote>
+<p>Concurrent edits are expressed as operations; when one arrives that was made against an older document version, it is <strong>transformed</strong> against the operations applied since, so every replica converges to the same text.</p>
+</blockquote>
+<h2>The problem</h2>
+<pre><code>Doc: &quot;abc&quot;   (version 1)
+Alice: insert &quot;X&quot; at 0        -&gt; &quot;Xabc&quot;
+Bob:   delete at 2 (&quot;c&quot;)      -&gt; &quot;ab&quot;
+Apply Alice then Bob naively:  &quot;Xabc&quot; delete at 2 -&gt; &quot;Xac&quot;   (wrong: deleted &quot;b&quot;)
+</code></pre>
+<h2>Transformation</h2>
+<p>Transform Bob's op against Alice's: Alice inserted before position 2, so Bob's delete shifts to position 3.</p>
+<pre><code>T(delete@2, insert@0) = delete@3
+&quot;Xabc&quot; delete@3 -&gt; &quot;Xab&quot;   (correct)
+</code></pre>
+<p>Each pair of operation types (insert/insert, insert/delete, delete/delete) needs a transform function, plus tie-break rules (two inserts at the same position: order by site id).</p>
+<h2>Client-server OT (the practical design, Jupiter / Google Docs)</h2>
+<ol>
+<li><strong>One server per document</strong> holds the authoritative revision log and assigns each operation a revision number.</li>
+<li>A client sends an op tagged with the revision it was based on, then waits for the ack before sending the next (keeps state simple; buffers local edits meanwhile).</li>
+<li>Server transforms the incoming op against all ops committed since that revision, appends it, broadcasts it.</li>
+<li>Clients transform incoming server ops against their own unacknowledged ops.</li>
+<li>Persist the op log; snapshot periodically so loading a document doesn't replay its whole history.</li>
+</ol>
+<h2>Why a central server</h2>
+<p>Peer-to-peer OT requires transform functions satisfying difficult properties (TP2); many published algorithms were later shown incorrect. A central ordering point avoids needing TP2.</p>
+<h2>Pros and cons</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Pros</th>
+<th>Cons</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Compact ops, small metadata</td>
+<td>needs a server per document (online editing)</td>
+</tr>
+<tr>
+<td>Proven at huge scale (Google Docs)</td>
+<td>transform logic is subtle for rich text/trees</td>
+</tr>
+<tr>
+<td>Easy to add access control and validation at the server</td>
+<td>offline editing for long periods is hard</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Scaling notes</h2>
+<ul>
+<li>Route all clients of a document to the same server (consistent hashing by doc id); failover reloads from log + snapshot.</li>
+<li>Cursors and presence go on a separate, lossy channel.</li>
+<li>Very popular documents: cap editors, make most viewers read-only subscribers.</li>
+</ul>
+<h2>Interview script</h2>
+<ul>
+<li>"Docs are pinned to an owner server that orders operations with OT; the op log plus snapshots is the source of truth; cursors are a separate ephemeral channel. I'd pick a CRDT instead if offline editing were a core requirement."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c21-crdt">21 CRDT</a>, <a href="#c42-realtime-transports">42 Realtime transports</a>, <a href="#c10-consistent-hashing">10 Consistent hashing</a></p>
+<h2>References</h2>
+<ul>
+<li>Ellis and Gibbs, Concurrency Control in Groupware Systems (SIGMOD 1989): https://dl.acm.org/doi/10.1145/67544.66963</li>
+<li>Nichols et al., High-Latency, Low-Bandwidth Windowing in the Jupiter Collaboration System (UIST 1995): https://dl.acm.org/doi/10.1145/215585.215706</li>
+<li>Google Drive Blog, What's different about the new Google Docs: Making collaboration fast: https://drive.googleblog.com/2010/09/whats-different-about-new-google-docs.html</li>
+<li>Operational transformation: https://en.wikipedia.org/wiki/Operational_transformation</li>
+</ul>

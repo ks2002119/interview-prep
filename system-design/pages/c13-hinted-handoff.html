@@ -1,0 +1,34 @@
+<h1>13. Hinted Handoff</h1>
+<blockquote>
+<p>When a replica is down, another node accepts the write on its behalf with a "hint" naming the intended owner, then forwards it when the owner returns.</p>
+</blockquote>
+<h2>How it works</h2>
+<pre><code>Key K's replicas: A, B, C.   C is down.
+Coordinator writes to A, B, and to D with hint &quot;belongs to C&quot;.
+D stores the write in a local hints area.
+C comes back (detected via gossip) -&gt; D replays hints to C -&gt; deletes them.
+</code></pre>
+<h2>Why</h2>
+<ul>
+<li>Keeps <strong>writes available</strong> during short outages (deploys, reboots, network blips) without failing the client or lowering W.</li>
+<li>In Dynamo this is part of a <strong>sloppy quorum</strong>: the W acks may come from the first W <em>healthy</em> nodes on the ring, not strictly the home replicas.</li>
+</ul>
+<h2>Limits</h2>
+<ul>
+<li>Hints are <strong>not a replica for reads</strong>: a read may not see a hinted write until it's handed off.</li>
+<li>Hints expire (Cassandra default <code>max_hint_window</code> is 3 hours). Longer outages need full <strong>repair</strong> (<a href="#c14-merkle-tree-anti-entropy">14</a>).</li>
+<li>If the hint holder also dies before replay, the hint is lost; repair is the backstop.</li>
+<li>Replaying a big backlog can overload the recovering node; throttle hint delivery.</li>
+</ul>
+<h2>Interview script</h2>
+<ul>
+<li>"During a replica outage writes go to a neighbour with a hint and are replayed on recovery; anything beyond the hint window is fixed by Merkle-tree repair."</li>
+<li>Good to mention as one of three repair layers: <strong>read repair, hinted handoff, anti-entropy</strong>.</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c12-quorums">12 Quorums</a>, <a href="#c14-merkle-tree-anti-entropy">14 Merkle anti-entropy</a>, <a href="#c11-replication-models">11 Replication</a></p>
+<h2>References</h2>
+<ul>
+<li>DeCandia et al., Dynamo (SOSP 2007), section 4.6 Handling temporary failures: https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf</li>
+<li>Apache Cassandra documentation, Hints: https://cassandra.apache.org/doc/latest/cassandra/managing/operating/hints.html</li>
+</ul>

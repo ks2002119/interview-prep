@@ -1,0 +1,114 @@
+<h1>18. Consistency Levels</h1>
+<blockquote>
+<p>A consistency model is a contract about which values a read may return. Stronger models are easier to reason about and cost more latency and availability.</p>
+</blockquote>
+<h2>The ladder (strongest to weakest, simplified)</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Guarantee</th>
+<th>Typical cost</th>
+<th>Example need</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Strict serializability</strong></td>
+<td>transactions act in one real-time order</td>
+<td>consensus + coordination</td>
+<td>bank transfers across accounts</td>
+</tr>
+<tr>
+<td><strong>Linearizable</strong></td>
+<td>single object behaves like one copy; once a write is acked, all later reads see it</td>
+<td>leader / quorum read</td>
+<td>lock service, unique usernames</td>
+</tr>
+<tr>
+<td><strong>Sequential</strong></td>
+<td>all see the same order, not necessarily real time</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><strong>Causal</strong></td>
+<td>if A caused B, everyone sees A before B</td>
+<td>track dependencies</td>
+<td>comment replies</td>
+</tr>
+<tr>
+<td><strong>Session guarantees</strong></td>
+<td>per-client: read-your-writes, monotonic reads, monotonic writes, writes-follow-reads</td>
+<td>sticky routing / tokens</td>
+<td>user sees own post</td>
+</tr>
+<tr>
+<td><strong>Bounded staleness</strong></td>
+<td>reads lag at most K versions or T seconds</td>
+<td></td>
+<td>dashboards</td>
+</tr>
+<tr>
+<td><strong>Eventual</strong></td>
+<td>if writes stop, replicas converge</td>
+<td>cheapest</td>
+<td>counters, likes, DNS</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Session guarantees in practice</h2>
+<ul>
+<li><strong>Read-your-writes:</strong> after a user writes, serve their reads from the leader for N seconds, or pass a version token and have the replica wait until it has caught up to it.</li>
+<li><strong>Monotonic reads:</strong> pin a user to one replica (hash user id).</li>
+<li><strong>Consistent prefix:</strong> put causally related writes in the same partition.</li>
+</ul>
+<h2>Isolation levels (transactions, related but different)</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Prevents</th>
+<th>Still allows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Read committed</td>
+<td>dirty reads</td>
+<td>non-repeatable reads, lost updates</td>
+</tr>
+<tr>
+<td>Snapshot isolation / repeatable read</td>
+<td>non-repeatable reads</td>
+<td><strong>write skew</strong></td>
+</tr>
+<tr>
+<td>Serializable</td>
+<td>all anomalies</td>
+<td>(costs throughput)</td>
+</tr>
+<tr>
+<td>Write skew example: two doctors both go off call because each saw "another doctor is on call".</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2>Azure Cosmos DB's five levels (a good concrete menu)</h2>
+<p>Strong, Bounded staleness, Session (default), Consistent prefix, Eventual.</p>
+<h2>Interview script</h2>
+<ul>
+<li>Name the guarantee per feature: "Usernames need linearizable uniqueness; the feed is eventually consistent with read-your-writes so authors see their own posts immediately."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c17-cap-and-pacelc">17 CAP/PACELC</a>, <a href="#c11-replication-models">11 Replication</a>, <a href="#c05-conditional-writes-optimistic-concurrency">05 Conditional writes</a></p>
+<h2>References</h2>
+<ul>
+<li>Jepsen, Consistency Models (interactive map): https://jepsen.io/consistency</li>
+<li>Herlihy and Wing, Linearizability: A Correctness Condition for Concurrent Objects (TOPLAS 1990): https://dl.acm.org/doi/10.1145/78969.78972</li>
+<li>Terry et al., Session Guarantees for Weakly Consistent Replicated Data (PDIS 1994): https://dl.acm.org/doi/10.1109/PDIS.1994.331722</li>
+<li>Werner Vogels, Eventually Consistent: https://www.allthingsdistributed.com/2008/12/eventually_consistent.html</li>
+<li>Microsoft Learn, Consistency levels in Azure Cosmos DB: https://learn.microsoft.com/en-us/azure/cosmos-db/consistency-levels</li>
+<li>Bailis et al., Highly Available Transactions: Virtues and Limitations: https://arxiv.org/abs/1302.0309</li>
+</ul>

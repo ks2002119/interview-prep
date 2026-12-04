@@ -1,0 +1,62 @@
+<h1>45. LLM Serving Optimizations: Continuous Batching, PagedAttention, Prefix Caching, Speculative Decoding</h1>
+<blockquote>
+<p>The four techniques that make modern inference servers (vLLM, TensorRT-LLM, SGLang, TGI) several times more efficient than naive serving.</p>
+</blockquote>
+<h2>1. Continuous (in-flight, iteration-level) batching</h2>
+<ul>
+<li><strong>Static batching:</strong> wait for a batch, run until the <strong>longest</strong> sequence finishes; short requests sit idle, new ones wait.</li>
+<li><strong>Continuous batching:</strong> the scheduler re-forms the batch at <strong>every decode step</strong>: finished sequences leave, waiting ones join immediately.</li>
+<li>Result: much higher GPU utilization and lower queueing delay; reported throughput gains are often several-fold (up to ~20x+ in Orca/Anyscale benchmarks, workload-dependent).</li>
+</ul>
+<h2>2. PagedAttention (vLLM)</h2>
+<ul>
+<li>Old servers pre-allocated a contiguous KV region for <code>max_tokens</code> per request: most of it unused (fragmentation and over-reservation wasted 60 to 80% of KV memory in vLLM's measurements).</li>
+<li>PagedAttention stores the KV cache in <strong>fixed-size blocks</strong> (e.g., 16 tokens) with a per-sequence block table, like OS virtual memory pages.</li>
+<li>Allocate blocks on demand -&gt; near-zero waste -&gt; more concurrent sequences.</li>
+<li>Enables <strong>sharing</strong> blocks across sequences (parallel sampling, beam search, shared prefixes) with copy-on-write.</li>
+</ul>
+<h2>3. Prefix caching</h2>
+<ul>
+<li>Many requests share a prefix: system prompt, tool definitions, few-shot examples, a document being asked several questions, earlier turns of a chat.</li>
+<li>Keep those KV blocks and reuse them: skip that part of prefill. Cuts TTFT and compute substantially for long shared prompts.</li>
+<li><strong>SGLang RadixAttention</strong> keeps prefixes in a radix tree with LRU eviction. API providers expose this as <strong>prompt caching</strong> with discounted cached-token pricing.</li>
+<li>System design consequence: <strong>cache-aware routing</strong> (send requests with the same prefix to the same replica); put stable content first in prompts.</li>
+</ul>
+<h2>4. Speculative decoding</h2>
+<ul>
+<li>A small, fast <strong>draft</strong> model (or extra heads like Medusa/EAGLE, or n-gram lookup) proposes k tokens.</li>
+<li>The large model <strong>verifies all k in one forward pass</strong> (cheap because decode is bandwidth-bound: checking k tokens costs about the same as generating one).</li>
+<li>Accept the longest matching prefix; with the rejection-sampling scheme the output distribution is <strong>identical</strong> to the large model's.</li>
+<li>Typical speedups 2 to 3x on decode latency when the draft agrees often (code, structured output).</li>
+</ul>
+<h2>Also worth naming</h2>
+<ul>
+<li><strong>FlashAttention:</strong> IO-aware exact attention kernel, faster and less memory.</li>
+<li><strong>Quantization:</strong> FP8/INT8/INT4 weights and KV cache.</li>
+<li><strong>Tensor / pipeline parallelism</strong> for models that don't fit one GPU; <strong>expert parallelism</strong> for MoE.</li>
+<li><strong>Structured output / constrained decoding</strong> for JSON.</li>
+</ul>
+<h2>Putting it together (serving architecture)</h2>
+<pre><code>API gateway (auth, rate limit by tokens, tier priority)
+  -&gt; router (cache-aware, least-loaded by KV utilization)
+  -&gt; model replicas (continuous batching + paged KV + prefix cache + speculative decoding)
+  -&gt; streaming tokens back via SSE
+metering: reserve estimated tokens at admission, reconcile actual usage at completion, idempotent by request id
+</code></pre>
+<h2>Interview script</h2>
+<ul>
+<li>"Each replica runs continuous batching with paged KV memory; a cache-aware router sends shared-prefix traffic to the same replica; speculative decoding cuts decode latency; admission is by KV budget, and free tier is shed first."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c43-kv-cache">43 KV cache</a>, <a href="#c44-prefill-vs-decode">44 Prefill vs decode</a>, <a href="#c36-rate-limiting-algorithms">36 Rate limiting</a>, <a href="#c42-realtime-transports">42 SSE</a></p>
+<h2>References</h2>
+<ul>
+<li>Yu et al., Orca: A Distributed Serving System for Transformer-Based Generative Models (OSDI 2022): https://www.usenix.org/conference/osdi22/presentation/yu</li>
+<li>Kwon et al., Efficient Memory Management for Large Language Model Serving with PagedAttention (SOSP 2023): https://arxiv.org/abs/2309.06180</li>
+<li>vLLM documentation: https://docs.vllm.ai/</li>
+<li>Zheng et al., SGLang: Efficient Execution of Structured Language Model Programs (RadixAttention): https://arxiv.org/abs/2312.07104</li>
+<li>Leviathan, Kalman, Matias, Fast Inference from Transformers via Speculative Decoding: https://arxiv.org/abs/2211.17192</li>
+<li>Chen et al., Accelerating Large Language Model Decoding with Speculative Sampling: https://arxiv.org/abs/2302.01318</li>
+<li>Dao et al., FlashAttention: https://arxiv.org/abs/2205.14135</li>
+<li>Anyscale, How continuous batching enables 23x throughput in LLM inference: https://www.anyscale.com/blog/continuous-batching-llm-inference</li>
+</ul>

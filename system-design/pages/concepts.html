@@ -1,0 +1,98 @@
+<h1>System Design Concepts: Index</h1>
+<p>One file per concept. Each has: the problem, how it works, trade-offs, gotchas, an interview script, related concepts, and authoritative references.</p>
+<p><strong>Before the interview, read these first:</strong> 01, 02, 04, 06, 07, 12, 17, 36, 43.</p>
+<h2>A. Correctness under failure</h2>
+<ul>
+<li><a href="#c01-idempotency-key">01 Idempotency key</a></li>
+<li><a href="#c02-delivery-semantics">02 Delivery semantics (at-least-once, exactly-once effect)</a></li>
+<li><a href="#c03-outbox-pattern">03 Transactional outbox</a></li>
+<li><a href="#c04-lease-and-fencing-token">04 Leases and fencing tokens</a></li>
+<li><a href="#c05-conditional-writes-optimistic-concurrency">05 Conditional writes / optimistic concurrency</a></li>
+<li><a href="#c06-double-entry-ledger">06 Double-entry ledger</a></li>
+<li><a href="#c07-reconciliation-and-effect-unknown">07 Reconciliation and "effect unknown"</a></li>
+<li><a href="#c08-two-phase-commit-vs-saga">08 Two-phase commit vs saga</a></li>
+</ul>
+<h2>B. Distributing data</h2>
+<ul>
+<li><a href="#c09-sharding">09 Sharding</a></li>
+<li><a href="#c10-consistent-hashing">10 Consistent hashing and virtual nodes</a></li>
+<li><a href="#c11-replication-models">11 Replication models</a></li>
+<li><a href="#c12-quorums">12 Quorums (R + W &gt; N)</a></li>
+<li><a href="#c13-hinted-handoff">13 Hinted handoff</a></li>
+<li><a href="#c14-merkle-tree-anti-entropy">14 Merkle trees and anti-entropy</a></li>
+<li><a href="#c15-lww-and-vector-clocks">15 LWW, Lamport and vector clocks</a></li>
+<li><a href="#c16-consensus-raft-paxos">16 Consensus: Raft and Paxos</a></li>
+<li><a href="#c17-cap-and-pacelc">17 CAP and PACELC</a></li>
+<li><a href="#c18-consistency-levels">18 Consistency levels</a></li>
+<li><a href="#c19-erasure-coding">19 Erasure coding</a></li>
+</ul>
+<h2>C. Collaboration</h2>
+<ul>
+<li><a href="#c20-operational-transformation">20 Operational transformation (OT)</a></li>
+<li><a href="#c21-crdt">21 CRDTs</a></li>
+</ul>
+<h2>D. Probabilistic data structures</h2>
+<ul>
+<li><a href="#c22-bloom-filter">22 Bloom filter</a></li>
+<li><a href="#c23-count-min-sketch-and-top-k">23 Count-min sketch and top-K</a></li>
+<li><a href="#c24-hyperloglog">24 HyperLogLog</a></li>
+</ul>
+<h2>E. Location indexing</h2>
+<ul>
+<li><a href="#c25-geohash">25 Geohash</a></li>
+<li><a href="#c26-quadtree">26 Quadtree</a></li>
+<li><a href="#c27-s2-and-h3">27 S2 and H3</a></li>
+</ul>
+<h2>F. Storage engines and indexes</h2>
+<ul>
+<li><a href="#c28-btree-vs-lsm-tree">28 B-tree vs LSM-tree</a></li>
+<li><a href="#c29-inverted-index">29 Inverted index</a></li>
+<li><a href="#c30-trie">30 Trie for typeahead</a></li>
+<li><a href="#c31-vector-index-ann">31 Vector indexes (ANN)</a></li>
+</ul>
+<h2>G. Streaming</h2>
+<ul>
+<li><a href="#c32-log-based-brokers-kafka">32 Log-based brokers (Kafka) vs queues</a></li>
+<li><a href="#c33-windows-and-watermarks">33 Windows, event time and watermarks</a></li>
+<li><a href="#c34-lambda-vs-kappa">34 Lambda vs Kappa</a></li>
+<li><a href="#c35-backpressure">35 Backpressure</a></li>
+</ul>
+<h2>H. Rate limiting and load protection</h2>
+<ul>
+<li><a href="#c36-rate-limiting-algorithms">36 Rate limiting algorithms</a></li>
+<li><a href="#c37-allowance-local-budget">37 Allowance / local budget pattern</a></li>
+<li><a href="#c38-load-shedding-circuit-breaker-retries">38 Load shedding, circuit breakers, retries</a></li>
+</ul>
+<h2>I. Caching and delivery</h2>
+<ul>
+<li><a href="#c39-cache-strategies">39 Caching strategies</a></li>
+<li><a href="#c40-cache-stampede-and-hot-keys">40 Cache stampede and hot keys</a></li>
+<li><a href="#c41-cdn-and-presigned-urls">41 CDNs and presigned URLs</a></li>
+</ul>
+<h2>J. Real-time connections</h2>
+<ul>
+<li><a href="#c42-realtime-transports">42 Polling, long-polling, SSE, WebSockets</a></li>
+</ul>
+<h2>K. LLM serving</h2>
+<ul>
+<li><a href="#c43-kv-cache">43 KV cache</a></li>
+<li><a href="#c44-prefill-vs-decode">44 Prefill vs decode</a></li>
+<li><a href="#c45-llm-serving-optimizations">45 Continuous batching, PagedAttention, prefix caching, speculative decoding</a></li>
+</ul>
+<h2>L. API and operations</h2>
+<ul>
+<li><a href="#c46-cursor-pagination">46 Cursor pagination</a></li>
+<li><a href="#c47-sli-slo-error-budget">47 SLIs, SLOs, error budgets</a></li>
+<li><a href="#c48-rpo-and-rto">48 RPO and RTO</a></li>
+<li><a href="#c49-snowflake-ids">49 Snowflake IDs</a></li>
+<li><a href="#c50-hot-partitions">50 Hot partitions</a></li>
+</ul>
+<h2>Core books and sources (used throughout)</h2>
+<ul>
+<li>Martin Kleppmann, Designing Data-Intensive Applications: https://dataintensive.net/</li>
+<li>Google, Site Reliability Engineering book and workbook: https://sre.google/books/</li>
+<li>AWS Builders' Library: https://aws.amazon.com/builders-library/</li>
+<li>Microsoft Azure Architecture Center, Cloud design patterns: https://learn.microsoft.com/en-us/azure/architecture/patterns/</li>
+<li>MIT 6.5840 Distributed Systems (lectures and papers): https://pdos.csail.mit.edu/6.824/</li>
+<li>Jepsen, consistency models and database analyses: https://jepsen.io/</li>
+</ul>

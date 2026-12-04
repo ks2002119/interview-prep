@@ -1,0 +1,81 @@
+<h1>46. Cursor (Keyset) Pagination</h1>
+<blockquote>
+<p>Page through results by remembering <strong>where you stopped</strong> (the last item's sort key) instead of <strong>how many to skip</strong>. Stable under concurrent writes and fast at any depth.</p>
+</blockquote>
+<h2>Offset pagination and its problems</h2>
+<pre><code>SELECT * FROM posts ORDER BY created_at DESC LIMIT 20 OFFSET 10000;
+</code></pre>
+<ol>
+<li><strong>Slow at depth:</strong> the database still reads and discards 10,000 rows. Page 500 costs 500x page 1.</li>
+<li><strong>Unstable:</strong> if 3 new posts arrive between page 1 and page 2, page 2 repeats 3 items; deletes cause skipped items.</li>
+<li>Doesn't work across shards (global offset requires merging everything before it).</li>
+</ol>
+<h2>Keyset / cursor pagination</h2>
+<pre><code>-- first page
+SELECT * FROM posts WHERE feed_id = ? ORDER BY created_at DESC, id DESC LIMIT 20;
+-- next page, cursor = (created_at, id) of the last row returned
+SELECT * FROM posts WHERE feed_id = ?
+  AND (created_at, id) &lt; (:last_created_at, :last_id)
+  ORDER BY created_at DESC, id DESC LIMIT 20;
+</code></pre>
+<ul>
+<li>Uses the index to seek directly: constant cost per page.</li>
+<li><strong>Tie-breaker</strong> (unique id) in the sort key so equal timestamps don't skip rows.</li>
+<li>Return the cursor as an <strong>opaque</strong> token (base64 of the key, optionally signed/encrypted) so clients don't depend on its format and you can change it later.</li>
+<li>Return <code>has_more</code> / <code>next_cursor</code> rather than a total count (counts are expensive at scale).</li>
+</ul>
+<h2>Trade-offs</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>Offset</th>
+<th>Cursor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Jump to page N</td>
+<td>yes</td>
+<td>no (next/previous only)</td>
+</tr>
+<tr>
+<td>Deep pages</td>
+<td>slow</td>
+<td>fast</td>
+</tr>
+<tr>
+<td>Consistency under writes</td>
+<td>duplicates/skips</td>
+<td>stable</td>
+</tr>
+<tr>
+<td>Sharded data</td>
+<td>hard</td>
+<td>merge per-shard cursors</td>
+</tr>
+<tr>
+<td>For "jump to page" UIs on small datasets, offset is fine; for feeds, APIs and infinite scroll, use cursors.</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2>Feeds and ranked lists</h2>
+<ul>
+<li>Ranked feeds change between requests: snapshot the ranked candidate list (ids) per session for a few minutes and page through the snapshot, or use (score, id) cursors and accept some drift.</li>
+</ul>
+<h2>Interview script</h2>
+<ul>
+<li>"The feed API uses opaque cursors encoding (rank_score, post_id); each page is an index seek, and new posts don't shift what the user already saw."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c09-sharding">09 Sharding</a>, <a href="#c49-snowflake-ids">49 Snowflake IDs</a></p>
+<h2>References</h2>
+<ul>
+<li>Markus Winand, Use The Index, Luke: We need tool support for keyset pagination / No Offset: https://use-the-index-luke.com/no-offset</li>
+<li>Slack Engineering, Evolving API Pagination at Slack: https://slack.engineering/evolving-api-pagination-at-slack/</li>
+<li>Stripe API Reference, Pagination: https://docs.stripe.com/api/pagination</li>
+<li>Google API Improvement Proposals, AIP-158 Pagination: https://google.aip.dev/158</li>
+<li>Relay, GraphQL Cursor Connections Specification: https://relay.dev/graphql/connections.htm</li>
+</ul>

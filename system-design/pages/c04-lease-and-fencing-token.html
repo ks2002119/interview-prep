@@ -1,0 +1,52 @@
+<h1>04. Leases and Fencing Tokens</h1>
+<blockquote>
+<p>A lease is a lock that expires. A fencing token is an increasing number issued with each lease so storage can reject writes from an owner whose lease has already passed to someone else.</p>
+</blockquote>
+<h2>Lease</h2>
+<ul>
+<li>"Node A owns resource X until T+30s." A must renew before expiry.</li>
+<li>If A dies, the lease expires and B can take over <strong>without anyone talking to A</strong>. That's the point: locks without leases deadlock when holders die.</li>
+<li>Used for: leader election, job ownership, shard ownership, distributed locks.</li>
+</ul>
+<h2>Why a lease alone is unsafe</h2>
+<pre><code>A acquires lease (expires 12:00:30)
+A starts a long GC pause / network stall ...........
+                12:00:30 lease expires
+                B acquires lease, writes file
+A wakes at 12:00:40, still believes it owns X, writes file   &lt;-- corruption
+</code></pre>
+<p>A cannot reliably know its lease expired: process pauses, clock jumps and network delays all happen between "check lease" and "write".</p>
+<h2>Fencing token</h2>
+<pre><code>Lock service grants:  A -&gt; token 33     B -&gt; token 34
+Storage remembers highest token seen per resource.
+
+B writes with 34  -&gt; accepted, max = 34
+A writes with 33  -&gt; REJECTED (33 &lt; 34)
+</code></pre>
+<ol>
+<li>The lock service returns a <strong>monotonically increasing token</strong> with every grant (ZooKeeper's <code>zxid</code> or a znode version works; etcd revisions too).</li>
+<li>Every write to the protected resource includes the token.</li>
+<li><strong>The resource itself</strong> checks it. This is the key requirement: storage must participate.</li>
+</ol>
+<p>If the storage can't check tokens, an equivalent is a <strong>conditional write</strong> on a version/owner field (see <a href="#c05-conditional-writes-optimistic-concurrency">05</a>).</p>
+<h2>Clock assumptions</h2>
+<ul>
+<li>Leases depend on bounded clock drift between holder and grantor. Use durations measured on monotonic clocks, renew well before expiry (e.g., at 1/3 of the term), and keep a safety margin.</li>
+</ul>
+<h2>Redlock debate (useful context)</h2>
+<p>Kleppmann argued Redis Redlock is unsafe for correctness because it provides no fencing token and relies on timing assumptions. Antirez replied. Takeaway for interviews: <strong>use locks for efficiency (avoid duplicate work) freely; for correctness, require fencing or conditional writes.</strong></p>
+<h2>Interview script</h2>
+<ul>
+<li>"Scheduler nodes take leases on partitions; each grant carries a fencing token and the job store rejects stale tokens, so a paused node can't double-run a job."</li>
+<li><strong>Probe:</strong> "What if the lock service is down?" No new leases; current holders keep working until expiry; it's a CP component, so run it as a 3 or 5 node Raft/ZooKeeper cluster.</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c05-conditional-writes-optimistic-concurrency">05 Conditional writes</a>, <a href="#c16-consensus-raft-paxos">16 Consensus</a></p>
+<h2>References</h2>
+<ul>
+<li>Martin Kleppmann, How to do distributed locking: https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html</li>
+<li>Gray and Cheriton, Leases: An Efficient Fault-Tolerant Mechanism for Distributed File Cache Consistency (SOSP 1989): https://dl.acm.org/doi/10.1145/74851.74870</li>
+<li>Mike Burrows, The Chubby lock service for loosely-coupled distributed systems (OSDI 2006): https://static.googleusercontent.com/media/research.google.com/en//archive/chubby-osdi06.pdf</li>
+<li>AWS Builders' Library, Leader election in distributed systems: https://aws.amazon.com/builders-library/leader-election-in-distributed-systems/</li>
+<li>Apache ZooKeeper, Recipes and Solutions (locks, leader election): https://zookeeper.apache.org/doc/current/recipes.html</li>
+</ul>

@@ -1,0 +1,112 @@
+<h1>48. RPO and RTO (Disaster Recovery)</h1>
+<blockquote>
+<p><strong>RPO</strong> (recovery point objective): how much data, measured in time, you can afford to lose. <strong>RTO</strong> (recovery time objective): how long until service is restored.</p>
+</blockquote>
+<pre><code>          last good copy        disaster          service restored
+---------------|----------------- X ----------------------|------&gt;
+               &lt;------ RPO ------&gt;   &lt;-------- RTO --------&gt;
+</code></pre>
+<h2>DR strategies (cheapest to most expensive)</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>RPO</th>
+<th>RTO</th>
+<th>Cost</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Backup and restore</strong></td>
+<td>hours</td>
+<td>hours to a day</td>
+<td>lowest</td>
+<td>periodic snapshots copied to another region; rebuild infra from IaC</td>
+</tr>
+<tr>
+<td><strong>Pilot light</strong></td>
+<td>minutes</td>
+<td>tens of minutes</td>
+<td>low</td>
+<td>data replicated continuously; minimal core infra running; scale up on failover</td>
+</tr>
+<tr>
+<td><strong>Warm standby</strong></td>
+<td>seconds to minutes</td>
+<td>minutes</td>
+<td>medium</td>
+<td>scaled-down full copy running; scale up and switch traffic</td>
+</tr>
+<tr>
+<td><strong>Active-active (multi-site)</strong></td>
+<td>~0 to seconds</td>
+<td>~0 (traffic shift)</td>
+<td>highest</td>
+<td>all regions serve traffic; data replicated; conflict strategy needed</td>
+</tr>
+</tbody>
+</table></div>
+<h2>What drives RPO</h2>
+<ul>
+<li><strong>Async replication:</strong> RPO = replication lag at the moment of failure (seconds typical, can spike).</li>
+<li><strong>Sync replication:</strong> RPO = 0 within the replication set, at the cost of write latency (cross-region sync ≈ +RTT per write).</li>
+<li><strong>Backups:</strong> RPO = backup interval (plus point-in-time recovery from logs, if enabled).</li>
+<li>Accidental deletion/corruption isn't solved by replication (it replicates the mistake): you also need <strong>point-in-time backups</strong> and delayed replicas.</li>
+</ul>
+<h2>What drives RTO</h2>
+<ul>
+<li>Detection time + decision time + failover execution + DNS/traffic shift + cache warm-up.</li>
+<li>Automated, regularly tested failover (game days) beats a runbook nobody has run.</li>
+</ul>
+<h2>Per-component thinking (Staff signal)</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>RPO</th>
+<th>RTO</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ledger / payments</td>
+<td>0</td>
+<td>minutes</td>
+<td>money; sync replication within region, plus backups</td>
+</tr>
+<tr>
+<td>Chat messages</td>
+<td>seconds</td>
+<td>minutes</td>
+<td>async cross-region; acked-not-replicated messages at risk</td>
+</tr>
+<tr>
+<td>Caches, sessions</td>
+<td>n/a</td>
+<td>minutes</td>
+<td>rebuildable</td>
+</tr>
+<tr>
+<td>Analytics</td>
+<td>hours</td>
+<td>hours</td>
+<td>recompute from the raw log</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Interview script</h2>
+<ul>
+<li>"Zone loss: RPO 0, RTO under a minute, because of synchronous replication across zones and automatic failover. Region loss: async replication, so RPO of a few seconds, RTO about 15 minutes with warm standby. The ledger replicates synchronously and accepts the extra latency."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c11-replication-models">11 Replication</a>, <a href="#c47-sli-slo-error-budget">47 SLOs</a>, <a href="#c17-cap-and-pacelc">17 CAP/PACELC</a></p>
+<h2>References</h2>
+<ul>
+<li>AWS Whitepaper, Disaster Recovery of Workloads on AWS: Recovery in the Cloud (DR options): https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html</li>
+<li>Microsoft Azure Well-Architected Framework, Recommendations for designing a disaster recovery strategy: https://learn.microsoft.com/en-us/azure/well-architected/reliability/disaster-recovery</li>
+<li>Microsoft Azure Well-Architected Framework, Recommendations for defining reliability targets (RPO/RTO): https://learn.microsoft.com/en-us/azure/well-architected/reliability/metrics</li>
+<li>Google Cloud Architecture Center, Disaster recovery planning guide: https://cloud.google.com/architecture/dr-scenarios-planning-guide</li>
+</ul>

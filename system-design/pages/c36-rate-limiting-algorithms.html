@@ -1,0 +1,158 @@
+<h1>36. Rate Limiting Algorithms</h1>
+<blockquote>
+<p>Limit how many requests a client (API key, user, IP, tenant) can make in a period, to protect the service, enforce plans, and keep one customer from hurting others.</p>
+</blockquote>
+<h2>Why rate limit</h2>
+<ol>
+<li><strong>Protect capacity:</strong> stop a runaway client or a retry storm from overloading the backend.</li>
+<li><strong>Fairness / noisy neighbour:</strong> one tenant can't consume everyone's share.</li>
+<li><strong>Business plans:</strong> free 100 req/min, pro 10K req/min.</li>
+<li><strong>Abuse and cost control:</strong> scraping, credential stuffing, expensive LLM calls.</li>
+</ol>
+<h2>The five algorithms</h2>
+<h3>1. Fixed window counter</h3>
+<pre><code>key = api_key + &quot;:&quot; + floor(now / 60)
+count = INCR key ; EXPIRE key 60
+allow if count &lt;= limit
+</code></pre>
+<ul>
+<li><strong>Pros:</strong> one counter, trivial, cheap.</li>
+<li><strong>Cons:</strong> <strong>boundary burst</strong>: limit 100/min allows 100 at 12:00:59 and 100 at 12:01:00 = 200 in 2 seconds.</li>
+</ul>
+<h3>2. Sliding window log</h3>
+<ul>
+<li>Store a timestamp per request (Redis sorted set); remove entries older than the window; count remaining.</li>
+<li><strong>Pros:</strong> exact.</li>
+<li><strong>Cons:</strong> memory proportional to requests (limit 10K/min = up to 10K entries per key).</li>
+</ul>
+<h3>3. Sliding window counter (approximation)</h3>
+<pre><code>estimate = current_window_count + previous_window_count × (1 - elapsed_fraction_of_current_window)
+e.g. prev = 80, curr = 30, 25% into current window -&gt; 30 + 80 × 0.75 = 90
+</code></pre>
+<ul>
+<li><strong>Pros:</strong> 2 counters per key, smooth, close to exact. Cloudflare measured very low error on real traffic.</li>
+<li><strong>Cons:</strong> assumes requests in the previous window were evenly spread.</li>
+</ul>
+<h3>4. Token bucket</h3>
+<pre><code>state per key: tokens, last_refill
+on request:
+   tokens = min(capacity, tokens + (now - last_refill) × rate)
+   last_refill = now
+   if tokens &gt;= cost: tokens -= cost; allow
+   else: reject (retry after (cost - tokens) / rate)
+</code></pre>
+<ul>
+<li>Two parameters: <strong>rate</strong> (sustained) and <strong>capacity</strong> (burst).</li>
+<li><strong>Pros:</strong> allows short bursts, constant memory, supports weighted costs (an LLM request costs its token count).</li>
+<li><strong>Cons:</strong> bursts reach the backend; two numbers to explain to customers.</li>
+<li>Used by AWS API Gateway, Stripe (as one of several limiters), most cloud APIs.</li>
+</ul>
+<h3>5. Leaky bucket</h3>
+<ul>
+<li>Requests enter a FIFO queue drained at a fixed rate; full queue rejects.</li>
+<li><strong>Pros:</strong> perfectly smooth output rate (good for protecting a fragile downstream).</li>
+<li><strong>Cons:</strong> adds queueing latency; a burst of old requests can starve new ones.</li>
+<li><strong>GCRA</strong> (generic cell rate algorithm) is a leaky-bucket equivalent that stores a single timestamp ("theoretical arrival time"): memory-light and precise; used by some Redis-based limiters.</li>
+</ul>
+<h2>Comparison</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Algorithm</th>
+<th>Memory per key</th>
+<th>Bursts</th>
+<th>Accuracy</th>
+<th>Typical use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fixed window</td>
+<td>1 counter</td>
+<td>2x at boundary</td>
+<td>low</td>
+<td>simple quotas, daily limits</td>
+</tr>
+<tr>
+<td>Sliding log</td>
+<td>O(requests)</td>
+<td>none</td>
+<td>exact</td>
+<td>low-volume, strict limits</td>
+</tr>
+<tr>
+<td>Sliding counter</td>
+<td>2 counters</td>
+<td>smoothed</td>
+<td>high</td>
+<td><strong>general API limits</strong></td>
+</tr>
+<tr>
+<td>Token bucket</td>
+<td>2 numbers</td>
+<td>up to capacity</td>
+<td>exact for its model</td>
+<td><strong>API limits with bursts, weighted cost</strong></td>
+</tr>
+<tr>
+<td>Leaky bucket / GCRA</td>
+<td>1-2 numbers</td>
+<td>none (smoothed)</td>
+<td>exact</td>
+<td>shaping traffic to a downstream</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Distributed architecture</h2>
+<pre><code>client -&gt; edge/gateway (limiter check) -&gt; service
+                   |
+             shared counter store (Redis cluster, sharded by key)
+</code></pre>
+<ol>
+<li><strong>Where:</strong> at the API gateway/edge, before expensive work. Optionally a second limiter per service for internal protection.</li>
+<li><strong>Store:</strong> Redis-class in-memory store, sharded by key; make check-and-update <strong>atomic</strong> (Lua script or <code>INCR</code> + <code>EXPIRE</code>), otherwise concurrent requests race.</li>
+<li><strong>Latency budget:</strong> one round trip (~0.5 ms in-zone). At very high QPS, use <strong>local allowances</strong> (<a href="#c37-allowance-local-budget">37</a>) to avoid a network call per request, accepting bounded overshoot.</li>
+<li><strong>Sizing:</strong> 10M keys × ~100 bytes ≈ 1 GB, fits one node, but replicate for availability and shard for throughput.</li>
+<li><strong>Multi-region:</strong> split each customer's limit across regions (static share or periodically rebalanced by observed traffic), or accept some global overshoot. Global synchronous counters add cross-region latency to every request.</li>
+</ol>
+<h2>Failure policy</h2>
+<ul>
+<li><strong>Fail open</strong> (allow when the limiter store is down) for most APIs: availability beats strictness, with a local fallback limiter as a coarse safety net.</li>
+<li><strong>Fail closed</strong> for abuse-sensitive or costly endpoints (login, SMS sending, expensive LLM calls).</li>
+<li>Say which, per endpoint. That's a Staff signal.</li>
+</ul>
+<h2>Client-facing contract</h2>
+<ul>
+<li><code>429 Too Many Requests</code> (RFC 6585) with <code>Retry-After</code>.</li>
+<li>Headers: <code>RateLimit-Limit</code>, <code>RateLimit-Remaining</code>, <code>RateLimit-Reset</code> (IETF draft; many APIs use <code>X-RateLimit-*</code>).</li>
+<li>Document limits per plan; give clients exponential backoff with jitter guidance.</li>
+</ul>
+<h2>Layered limits (what Stripe describes)</h2>
+<ol>
+<li><strong>Request rate limiter:</strong> per-user requests per second (token bucket).</li>
+<li><strong>Concurrent requests limiter:</strong> cap in-flight requests per user (protects against slow, expensive calls).</li>
+<li><strong>Fleet usage load shedder:</strong> reserve capacity for critical traffic; shed non-critical when the fleet is near saturation.</li>
+<li><strong>Worker utilization load shedder:</strong> last line of defence per worker.</li>
+</ol>
+<h2>Interview script</h2>
+<ul>
+<li>"Token bucket per API key and endpoint, in a sharded Redis cluster with an atomic Lua script, checked at the gateway. Plans set rate and burst. We fail open with a local fallback limit, except on login and SMS, which fail closed. 429 with Retry-After and RateLimit headers. At very high QPS each gateway takes a local allowance, so overshoot is bounded by gateways × allowance."</li>
+<li><strong>Probe:</strong> "Fixed window problem?" 2x burst at the boundary; sliding window counter fixes it with two counters.</li>
+<li><strong>Probe:</strong> "Per-request cost differs (LLM)?" Token bucket with cost = estimated tokens, reconcile with actual usage after.</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c37-allowance-local-budget">37 Allowance</a>, <a href="#c38-load-shedding-circuit-breaker-retries">38 Load shedding</a>, <a href="#c35-backpressure">35 Backpressure</a>, <a href="#c05-conditional-writes-optimistic-concurrency">05 Conditional writes</a></p>
+<h2>References</h2>
+<ul>
+<li>Stripe Engineering, Scaling your API with rate limiters: https://stripe.com/blog/rate-limiters</li>
+<li>Cloudflare, How we built rate limiting capable of scaling to millions of domains (sliding window counter): https://blog.cloudflare.com/counting-things-a-lot-of-different-things/</li>
+<li>Google Cloud Architecture Center, Rate-limiting strategies and techniques: https://cloud.google.com/architecture/rate-limiting-strategies-techniques</li>
+<li>Microsoft Azure Architecture Center, Rate Limiting pattern: https://learn.microsoft.com/en-us/azure/architecture/patterns/rate-limiting-pattern</li>
+<li>Microsoft Azure Architecture Center, Throttling pattern: https://learn.microsoft.com/en-us/azure/architecture/patterns/throttling</li>
+<li>Envoy proxy docs, Global rate limiting: https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/other_features/global_rate_limiting</li>
+<li>RFC 6585, Additional HTTP Status Codes (429 Too Many Requests): https://www.rfc-editor.org/rfc/rfc6585#section-4</li>
+<li>IETF draft, RateLimit header fields for HTTP: https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/</li>
+<li>Brandur Leach, Rate Limiting, Cells, and GCRA: https://brandur.org/rate-limiting</li>
+<li>Token bucket: https://en.wikipedia.org/wiki/Token_bucket</li>
+<li>Generic cell rate algorithm: https://en.wikipedia.org/wiki/Generic_cell_rate_algorithm</li>
+</ul>

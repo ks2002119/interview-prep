@@ -1,0 +1,130 @@
+<h1>17 Classic Design Problems, High Level</h1>
+<p>Each problem: the hard part, the design, the key trade-off, and what interviewers probe. The rate limiter has its own page (<a href="#c36-rate-limiting-algorithms">36 Rate limiting</a>).</p>
+<h2>The five-line skeleton for any problem</h2>
+<ol>
+<li><strong>Hard part:</strong> what makes it difficult, in one sentence.</li>
+<li><strong>Number:</strong> the one figure that drives the design.</li>
+<li><strong>Design:</strong> the write path and the read path.</li>
+<li><strong>Trade-off:</strong> X over Y, and when you'd switch.</li>
+<li><strong>Failure mode:</strong> what breaks first, and how it recovers.</li>
+</ol>
+<hr />
+<h2>A. Counters and aggregation</h2>
+<h3>1. Ad click aggregation (also top-K, view counts)</h3>
+<ul>
+<li><strong>Hard part:</strong> billions of events, counted correctly, some arriving late.</li>
+<li><strong>Design:</strong> clicks into a Kafka-class log; a stream processor counts per ad in 1-minute windows; results go to an analytics store; duplicates removed by click id.</li>
+<li><strong>Trade-off:</strong> waiting longer for late events is more accurate but slower. Use a lateness cutoff plus a nightly batch recompute.</li>
+<li><strong>Probe:</strong> a hot ad floods one partition. Pre-aggregate at producers. For top-K, count-min sketch plus a heap.</li>
+</ul>
+<h2>B. Read-heavy lookups</h2>
+<h3>2. URL shortener</h3>
+<ul>
+<li><strong>Hard part:</strong> unique short codes; ~100x more reads than writes.</li>
+<li><strong>Design:</strong> counter or pre-allocated id ranges converted to base62; key-value store; cache in front.</li>
+<li><strong>Trade-off:</strong> counter is simple but guessable; hashing needs collision handling. 301 is cached by browsers (fast, no analytics); 302 keeps analytics.</li>
+<li><strong>Probe:</strong> custom alias collisions; spam links.</li>
+</ul>
+<h3>3. News feed</h3>
+<ul>
+<li>Push to normal users' timelines, pull celebrity posts at read time, rank as a separate stage, filter at hydration, cursor pagination.</li>
+</ul>
+<h2>C. Real-time and stateful connections</h2>
+<h3>4. Chat (WhatsApp, Messenger)</h3>
+<ul>
+<li>See the <a href="#chat">chat deep dive</a>.</li>
+</ul>
+<h3>5. Collaborative editor (Google Docs)</h3>
+<ul>
+<li><strong>Hard part:</strong> several people editing the same text at once without diverging.</li>
+<li><strong>Design:</strong> each document pinned to one server that orders edits (OT); op log plus snapshots; WebSockets; cursors and presence on a separate lossy channel.</li>
+<li><strong>Trade-off:</strong> OT is simpler but needs the central server. CRDTs allow offline and peer-to-peer with heavier metadata.</li>
+<li><strong>Probe:</strong> a very popular document; failover of the pinned server.</li>
+</ul>
+<h2>D. Storage and media</h2>
+<h3>6. Dropbox / Google Drive</h3>
+<ul>
+<li><strong>Hard part:</strong> syncing large files across devices efficiently.</li>
+<li><strong>Design:</strong> client splits files into ~4 MB chunks and hashes each; uploads only missing chunks (dedup); strongly consistent metadata DB of chunk lists and versions; chunks in a blob store; long-poll notifications to other devices.</li>
+<li><strong>Trade-off:</strong> smaller chunks dedupe better but mean more metadata.</li>
+<li><strong>Probe:</strong> two devices edit offline. Keep both, save one as a "conflicted copy".</li>
+</ul>
+<h3>7. YouTube</h3>
+<ul>
+<li><strong>Hard part:</strong> converting video into many formats, then delivering worldwide.</li>
+<li><strong>Design:</strong> upload to a transcoding pipeline producing several quality levels cut into HLS/DASH segments; blob store plus CDN; adaptive bitrate in the player.</li>
+<li><strong>Trade-off:</strong> transcode everything up front costs storage; transcode unpopular videos on demand.</li>
+<li><strong>Probe:</strong> view counts (async, approximate); pre-warm CDN edges for popular videos.</li>
+</ul>
+<h2>E. Search and location</h2>
+<h3>8. Typeahead</h3>
+<ul>
+<li><strong>Hard part:</strong> a response for every keystroke in under ~100 ms.</li>
+<li><strong>Design:</strong> trie with top-K completions at each node, built offline from logs, in memory, sharded by prefix; small real-time trending layer.</li>
+<li><strong>Trade-off:</strong> precomputed answers are fast but slightly stale.</li>
+<li><strong>Probe:</strong> client debounce, browser cache, offensive-term filtering.</li>
+</ul>
+<h3>9. Nearby search / ride matching</h3>
+<ul>
+<li><strong>Hard part:</strong> "what's near me" while drivers move every few seconds.</li>
+<li><strong>Design:</strong> spatial cells (geohash, quadtree or S2); in-memory index of who is in each cell, sharded by cell; query the user's cell and neighbours.</li>
+<li><strong>Trade-off:</strong> small cells are precise but you check more of them. Keep driver pings in memory, not durable storage.</li>
+<li><strong>Probe:</strong> dense cities make hot cells; split cells adaptively.</li>
+</ul>
+<h2>F. Asynchronous work and scheduling</h2>
+<h3>10. Distributed job scheduler</h3>
+<ul>
+<li><strong>Hard part:</strong> run every job on time, once in effect.</li>
+<li><strong>Design:</strong> job store indexed by next run time; scheduler nodes lease due jobs per partition and enqueue them; workers execute; jobs are idempotent.</li>
+<li><strong>Trade-off:</strong> polling the DB is simple; a timing wheel scales further.</li>
+<li><strong>Probe:</strong> a scheduler crashes holding a lease; lease expires, fencing token stops the old node. Decide what happens to runs missed in an outage.</li>
+</ul>
+<h3>11. Notification system</h3>
+<ul>
+<li><strong>Hard part:</strong> many channels, preferences, and never spamming.</li>
+<li><strong>Design:</strong> events in; service checks preferences, dedupes, applies per-user limits; a queue per channel (push, email, SMS); workers call providers with retries.</li>
+<li><strong>Trade-off:</strong> separate priority queues so a marketing blast never delays a password reset.</li>
+<li><strong>Probe:</strong> idempotency key per notification, quiet hours, slow providers.</li>
+</ul>
+<h2>G. Infrastructure building blocks</h2>
+<h3>12. Distributed key-value store (Dynamo-style)</h3>
+<ul>
+<li><strong>Hard part:</strong> scale across machines and stay available through failures.</li>
+<li><strong>Design:</strong> consistent hashing with vnodes; 3 replicas; quorum reads/writes (R + W &gt; N); hinted handoff; Merkle-tree repair.</li>
+<li><strong>Trade-off:</strong> AP (available, reconcile later) vs CP (leader per partition with Raft).</li>
+<li><strong>Probe:</strong> conflict resolution: last write wins vs vector clocks.</li>
+</ul>
+<h3>13. Web crawler</h3>
+<ul>
+<li><strong>Hard part:</strong> billions of pages, polite to each site, no duplicate work.</li>
+<li><strong>Design:</strong> URL frontier with a queue per host; distribute by host hash; Bloom filter for seen URLs; content hash for duplicate pages; DNS cache; robots.txt.</li>
+<li><strong>Trade-off:</strong> breadth-first finds more; recrawl priority keeps important pages fresh.</li>
+<li><strong>Probe:</strong> spider traps; cap depth and URLs per host.</li>
+</ul>
+<h2>H. AI systems</h2>
+<h3>14. LLM chat serving</h3>
+<ul>
+<li>Concurrency is bounded by KV cache memory; continuous batching; prefix caching; admit by memory and shed lower tiers first; charge estimated tokens up front and reconcile; meter idempotently by request id.</li>
+</ul>
+<h3>15. RAG / enterprise document search</h3>
+<ul>
+<li><strong>Hard part:</strong> grounded answers that respect who may see which document.</li>
+<li><strong>Design:</strong> ingest (parse, chunk, vector index plus keyword index); query (search both, rerank, answer with citations).</li>
+<li><strong>Trade-off:</strong> small chunks retrieve precisely but lose context.</li>
+<li><strong>Probe:</strong> filter by permission at retrieval, never after generation; incremental indexing; evals on retrieval and answers.</li>
+</ul>
+<h2>I. Money and correctness</h2>
+<h3>16. Payments / wallet</h3>
+<ul>
+<li><strong>Hard part:</strong> never lose money, never move it twice.</li>
+<li><strong>Design:</strong> idempotency key on every call; append-only double-entry ledger; states created, authorized, captured; provider calls retried; reconciliation against provider reports; outbox for events.</li>
+<li><strong>Trade-off:</strong> strong consistency everywhere, accepting latency.</li>
+<li><strong>Probe:</strong> the provider call times out. Treat it as unknown and resolve by asking the provider, never by charging again.</li>
+</ul>
+<h3>17. Ticket booking</h3>
+<ul>
+<li><strong>Hard part:</strong> a flash crowd competing for the same seats.</li>
+<li><strong>Design:</strong> virtual waiting room; seat held ~10 minutes with expiry; booking commits only if the seat is still in the expected state (conditional write); payment inside the hold window.</li>
+<li><strong>Trade-off:</strong> holds are fairer but abandoned holds lock inventory.</li>
+<li><strong>Probe:</strong> bots; hot partitions for popular events.</li>
+</ul>

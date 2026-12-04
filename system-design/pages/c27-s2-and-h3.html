@@ -1,0 +1,93 @@
+<h1>27. S2 and H3 Cell Systems</h1>
+<blockquote>
+<p>Hierarchical systems that divide the Earth's surface into cells with 64-bit ids. Nearby places get nearby ids, so a radius or polygon query becomes a handful of integer range scans.</p>
+</blockquote>
+<h2>S2 (Google)</h2>
+<ol>
+<li>Project the sphere onto the <strong>six faces of a cube</strong>.</li>
+<li>Subdivide each face as a quadtree into <strong>30 levels</strong> (level 30 cells ≈ 1 cm²).</li>
+<li>Number cells along a <strong>Hilbert curve</strong>, which preserves locality better than geohash's Z-curve (no big jumps).</li>
+<li>A cell id is a 64-bit integer; all descendants of a cell fall in one contiguous id range.</li>
+</ol>
+<p><strong>Region covering:</strong> <code>RegionCoverer</code> approximates a circle or polygon with a small set of cells (e.g., 8 to 20) at mixed levels; each becomes an id range to scan.</p>
+<pre><code>query(radius r around p):
+    ranges = cover(circle(p, r), max_cells=16)
+    for (lo, hi) in ranges: scan index where cell_id between lo and hi
+    exact-distance filter
+</code></pre>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Approx average cell</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>12</td>
+<td>~3.3 km²</td>
+</tr>
+<tr>
+<td>13</td>
+<td>~0.8 km²</td>
+</tr>
+<tr>
+<td>16</td>
+<td>~0.02 km² (~150 m side)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Used by Google Maps, Foursquare, MongoDB 2dsphere indexes, Pokemon Go.</p>
+<h2>H3 (Uber)</h2>
+<ul>
+<li><strong>Hexagonal</strong> cells on an icosahedron projection, 16 resolutions (res 9 ≈ 0.1 km², ~174 m edge).</li>
+<li>Every neighbour of a hexagon is the same distance away (squares have edge vs corner neighbours), which makes <strong>k-ring</strong> neighbourhoods, smoothing, and movement modelling cleaner.</li>
+<li>Not perfectly hierarchical (a child hexagon set doesn't exactly tile its parent), a minor trade for analysis convenience.</li>
+<li>Used for surge pricing, supply/demand heatmaps, dispatch.</li>
+</ul>
+<h2>Choosing</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Pick</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Database range queries, exact containment, polygons</td>
+<td><strong>S2</strong></td>
+</tr>
+<tr>
+<td>Aggregation/analytics on a uniform grid, neighbour rings</td>
+<td><strong>H3</strong></td>
+</tr>
+<tr>
+<td>Simple string index, quick to explain</td>
+<td>geohash</td>
+</tr>
+<tr>
+<td>Adaptive density, in-memory</td>
+<td>quadtree</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Ride matching sketch</h2>
+<ul>
+<li>Drivers send location every ~4 s -&gt; update <code>cell_id(level 13) -&gt; {driver_ids}</code> in an in-memory store sharded by cell; drop durable writes for each ping.</li>
+<li>Rider request: cover a radius with cells, gather candidate drivers, rank by ETA (road network), offer to the best one with a lease.</li>
+</ul>
+<h2>Interview script</h2>
+<ul>
+<li>"Driver locations are bucketed by S2 cell id in memory; a request covers its radius with ~10 cells and scans those buckets, then ranks by ETA rather than straight-line distance."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c25-geohash">25 Geohash</a>, <a href="#c26-quadtree">26 Quadtree</a>, <a href="#c50-hot-partitions">50 Hot partitions</a></p>
+<h2>References</h2>
+<ul>
+<li>S2 Geometry library: http://s2geometry.io/</li>
+<li>S2 Geometry, S2 Cells (hierarchy and Hilbert curve): http://s2geometry.io/devguide/s2cell_hierarchy</li>
+<li>H3 documentation: https://h3geo.org/</li>
+<li>Uber Engineering, H3: Uber's Hexagonal Hierarchical Spatial Index: https://www.uber.com/blog/h3/</li>
+<li>Hilbert curve: https://en.wikipedia.org/wiki/Hilbert_curve</li>
+</ul>

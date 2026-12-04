@@ -1,0 +1,74 @@
+<h1>37. Allowance (Local Budget / Token Leasing) Pattern</h1>
+<blockquote>
+<p>A central authority owns a global budget and hands out <strong>slices</strong> to local nodes, which enforce limits locally and ask for more when they run low. No network call per request; overspend is bounded by the outstanding slices.</p>
+</blockquote>
+<h2>The problem</h2>
+<p>A global limit ("customer X: 10K requests/s across 200 gateways", "campaign budget: $50K/day across 500 bidders") with a central counter check on <strong>every</strong> request means:
+- a network round trip per request (latency),
+- the central store becomes the bottleneck and a single point of failure.</p>
+<h2>How it works</h2>
+<pre><code>Central budget service: remaining = 10,000
+Gateway G1: &quot;give me 100&quot;  -&gt; granted 100, remaining = 9,900
+G1 serves requests locally, decrementing its own 100.
+At 20 left (low-water mark), G1 asks for the next slice asynchronously.
+Unused slice returned (or expires) when traffic stops.
+</code></pre>
+<h2>Properties</h2>
+<ul>
+<li><strong>Worst-case overspend</strong> ≤ number of nodes × slice size (if every node spends its slice just as the budget runs out). Example: 200 gateways × 100 = 20,000 extra in the worst case: too much for a 10K/s limit, fine for a daily budget of millions.</li>
+<li><strong>Tuning the slice:</strong> small slices = accurate, more central traffic; large slices = efficient, more overshoot. Make slices <strong>adaptive</strong>: proportional to the node's recent rate, shrinking as the global budget nears zero.</li>
+<li><strong>Failure tolerance:</strong> if the central service is down, nodes keep spending their current slice (graceful degradation), then fail open/closed by policy.</li>
+<li><strong>Fairness:</strong> nodes with more traffic request more often; you can weight grants by observed demand.</li>
+</ul>
+<h2>Variants in the wild</h2>
+<ul>
+<li><strong>Ad budget pacing</strong>: bidders receive spend allowances; central service tracks remaining budget and pacing across the day.</li>
+<li><strong>YouTube Doorman:</strong> global distributed client-side rate limiting; a server hands out capacity leases to clients based on demand.</li>
+<li><strong>Quota servers</strong> for internal APIs; database connection or GPU capacity reservations.</li>
+<li><strong>Inventory reservation:</strong> a store front holds a block of seats/stock and sells locally.</li>
+</ul>
+<h2>Compared with a central counter</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>Central counter</th>
+<th>Allowance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Latency per request</td>
+<td>+1 RTT</td>
+<td>local</td>
+</tr>
+<tr>
+<td>Central load</td>
+<td>every request</td>
+<td>one per slice</td>
+</tr>
+<tr>
+<td>Accuracy</td>
+<td>exact</td>
+<td>bounded overshoot</td>
+</tr>
+<tr>
+<td>Central outage</td>
+<td>all requests affected</td>
+<td>nodes survive on their slice</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Interview script</h2>
+<ul>
+<li>"At this QPS a central check per request is too slow, so each gateway takes a local allowance sized to its recent rate; worst-case overshoot is gateways × slice; as the global budget drains, slices shrink."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c36-rate-limiting-algorithms">36 Rate limiting</a>, <a href="#c04-lease-and-fencing-token">04 Leases</a>, <a href="#c38-load-shedding-circuit-breaker-retries">38 Load shedding</a></p>
+<h2>References</h2>
+<ul>
+<li>YouTube Doorman (global distributed rate limiting with capacity leases): https://github.com/youtube/doorman</li>
+<li>Microsoft Azure Architecture Center, Rate Limiting pattern (batching and reserving capacity): https://learn.microsoft.com/en-us/azure/architecture/patterns/rate-limiting-pattern</li>
+<li>Google Cloud Architecture Center, Rate-limiting strategies and techniques: https://cloud.google.com/architecture/rate-limiting-strategies-techniques</li>
+<li>Stripe Engineering, Scaling your API with rate limiters: https://stripe.com/blog/rate-limiters</li>
+</ul>

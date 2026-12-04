@@ -1,0 +1,103 @@
+<h1>47. SLIs, SLOs and Error Budgets</h1>
+<blockquote>
+<p>An <strong>SLI</strong> is what you measure, an <strong>SLO</strong> is the target for it, and the <strong>error budget</strong> is the allowed shortfall, which turns reliability into a quantity teams can spend on change.</p>
+</blockquote>
+<h2>Definitions</h2>
+<ul>
+<li><strong>SLI (indicator):</strong> a ratio of good events to valid events. "Fraction of chat messages delivered to an online recipient within 500 ms."</li>
+<li><strong>SLO (objective):</strong> target over a window. "99.9% over 28 days."</li>
+<li><strong>SLA (agreement):</strong> a contract with customers, with penalties. Set looser than the internal SLO.</li>
+<li><strong>Error budget:</strong> 1 - SLO. At 99.9% over 30 days: 0.1% of requests may fail, or ~43 minutes of full downtime.</li>
+</ul>
+<h2>Availability table</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>SLO</th>
+<th>Downtime per 30 days</th>
+<th>Per year</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>99%</td>
+<td>7.2 h</td>
+<td>3.65 days</td>
+</tr>
+<tr>
+<td>99.9%</td>
+<td>43.2 min</td>
+<td>8.76 h</td>
+</tr>
+<tr>
+<td>99.95%</td>
+<td>21.6 min</td>
+<td>4.38 h</td>
+</tr>
+<tr>
+<td>99.99%</td>
+<td>4.3 min</td>
+<td>52.6 min</td>
+</tr>
+<tr>
+<td>Each extra nine costs roughly 10x more engineering. Dependencies multiply: a service calling 3 dependencies at 99.9% each can't exceed ~99.7% without redundancy.</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2>Choosing good SLIs (by system type)</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>System</th>
+<th>SLIs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Request/response API</td>
+<td>availability (non-5xx), latency (p99 &lt; X)</td>
+</tr>
+<tr>
+<td>Pipeline / stream</td>
+<td>freshness (data age), correctness, throughput</td>
+</tr>
+<tr>
+<td>Storage</td>
+<td>durability, availability</td>
+</tr>
+<tr>
+<td>Chat</td>
+<td>end-to-end delivery latency, delivery success</td>
+</tr>
+<tr>
+<td>LLM serving</td>
+<td>TTFT p95, tokens/s per stream, error rate</td>
+</tr>
+<tr>
+<td>Measure as close to the user as possible (load balancer logs or client telemetry), not CPU or queue depth.</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2>Using the budget</h2>
+<ul>
+<li><strong>Error budget policy:</strong> if the budget is exhausted, freeze risky launches and prioritize reliability work until it recovers.</li>
+<li><strong>Burn-rate alerting:</strong> page when the budget is being consumed fast (e.g., 2% of the 30-day budget in 1 hour = 14.4x burn), ticket when slow. Multi-window burn rates cut noise compared to static thresholds.</li>
+</ul>
+<h2>Interview script</h2>
+<ul>
+<li>"The SLO is 99.9% of messages delivered to online users under 500 ms over 28 days, measured from delivery receipts. We alert on multi-window burn rate, and an exhausted budget freezes gateway deploys."</li>
+<li>Tie every design to 1 or 2 SLIs; it shows you think about operating the system, not just building it.</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c48-rpo-and-rto">48 RPO/RTO</a>, <a href="#c38-load-shedding-circuit-breaker-retries">38 Load shedding</a></p>
+<h2>References</h2>
+<ul>
+<li>Google SRE Book, Service Level Objectives: https://sre.google/sre-book/service-level-objectives/</li>
+<li>Google SRE Workbook, Implementing SLOs: https://sre.google/workbook/implementing-slos/</li>
+<li>Google SRE Workbook, Alerting on SLOs (burn rates): https://sre.google/workbook/alerting-on-slos/</li>
+<li>Google SRE Workbook, Example Error Budget Policy: https://sre.google/workbook/error-budget-policy/</li>
+<li>Treynor et al., The Calculus of Service Availability (ACM Queue 2017): https://queue.acm.org/detail.cfm?id=3096459</li>
+</ul>

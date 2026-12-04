@@ -1,0 +1,81 @@
+<h1>09. Sharding (Partitioning)</h1>
+<blockquote>
+<p>Split data across machines by a <strong>shard key</strong> so each machine holds and serves a subset. The shard key decides which queries are cheap and where hot spots form.</p>
+</blockquote>
+<h2>Strategies</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>How</th>
+<th>Good</th>
+<th>Bad</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Hash</strong></td>
+<td><code>hash(key) mod N</code> or consistent hashing</td>
+<td>even spread</td>
+<td>range scans hit every shard; resharding moves data</td>
+</tr>
+<tr>
+<td><strong>Range</strong></td>
+<td>sorted key ranges per shard (Bigtable tablets, HBase regions)</td>
+<td>range scans, splits as data grows</td>
+<td>hot ranges (monotonic keys like timestamps)</td>
+</tr>
+<tr>
+<td><strong>Directory / lookup</strong></td>
+<td>a service maps key -&gt; shard</td>
+<td>flexible, move tenants individually</td>
+<td>extra lookup, directory must be HA</td>
+</tr>
+<tr>
+<td><strong>Geo / tenant</strong></td>
+<td>by region or customer</td>
+<td>data residency, isolation</td>
+<td>uneven tenant sizes</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Choosing the shard key</h2>
+<ol>
+<li><strong>Main access pattern first.</strong> Everything you read together should share the key: <code>conv_id</code> for chat messages, <code>user_id</code> for a timeline, <code>tenant_id</code> for SaaS.</li>
+<li><strong>High cardinality</strong> and <strong>even load</strong>.</li>
+<li><strong>Avoid monotonic keys</strong> with range sharding (all writes hit the last shard). Fix: hash prefix or bucket: <code>(sensor_id, day)</code>.</li>
+<li><strong>Compound keys:</strong> partition key + clustering/sort key (<code>PK conv_id, CK seq</code>) gives locality plus ordering.</li>
+</ol>
+<h2>Cross-shard operations</h2>
+<ul>
+<li><strong>Scatter-gather</strong> queries: fan out to all shards, merge. Latency = slowest shard. Fine for rare queries.</li>
+<li><strong>Secondary indexes:</strong> local (per shard, query scatters) vs global (separate index partitioned by the indexed value, updated asynchronously).</li>
+<li><strong>Cross-shard transactions:</strong> avoid by design, or use 2PC / sagas.</li>
+</ul>
+<h2>Resharding</h2>
+<ul>
+<li>Fixed number of <strong>logical partitions</strong> (e.g., 4096) mapped to fewer physical nodes; move whole partitions when adding nodes. (Used by Couchbase vBuckets, Elasticsearch shards, Kafka partitions.)</li>
+<li>Dynamic splitting of ranges when a shard grows (Bigtable, DynamoDB, Spanner).</li>
+<li>Consistent hashing so adding a node moves ~1/N of keys (<a href="#c10-consistent-hashing">10</a>).</li>
+</ul>
+<h2>Gotchas</h2>
+<ul>
+<li>Hot tenant / celebrity key overwhelms one shard (<a href="#c50-hot-partitions">50</a>).</li>
+<li>Changing the shard key later = full data migration. Pick carefully, say so.</li>
+<li>Joins across shards move to the application.</li>
+</ul>
+<h2>Interview script</h2>
+<ul>
+<li>"Messages are partitioned by conv_id with seq as the sort key, so a conversation's history is one range scan on one shard."</li>
+<li>"I'd use 4096 logical partitions mapped onto nodes so scaling moves partitions, not rows."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c10-consistent-hashing">10 Consistent hashing</a>, <a href="#c11-replication-models">11 Replication</a>, <a href="#c50-hot-partitions">50 Hot partitions</a></p>
+<h2>References</h2>
+<ul>
+<li>Martin Kleppmann, Designing Data-Intensive Applications, chapter 6 Partitioning: https://dataintensive.net/</li>
+<li>Microsoft Azure Architecture Center, Sharding pattern: https://learn.microsoft.com/en-us/azure/architecture/patterns/sharding</li>
+<li>AWS DynamoDB Developer Guide, Best practices for designing and using partition keys: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-design.html</li>
+<li>Chang et al., Bigtable: A Distributed Storage System for Structured Data (OSDI 2006): https://static.googleusercontent.com/media/research.google.com/en//archive/bigtable-osdi06.pdf</li>
+<li>Vitess documentation (sharding MySQL): https://vitess.io/docs/</li>
+</ul>

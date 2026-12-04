@@ -1,0 +1,87 @@
+<h1>42. Real-time Transports: Polling, Long-polling, SSE, WebSockets</h1>
+<blockquote>
+<p>Four ways to get server updates to a client quickly. They differ in latency, direction, overhead and how well they pass through proxies.</p>
+</blockquote>
+<h2>Comparison</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Transport</th>
+<th>Direction</th>
+<th>Latency</th>
+<th>Overhead</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Short polling</strong></td>
+<td>client asks every N s</td>
+<td>up to N s</td>
+<td>high (mostly empty responses)</td>
+<td>simplest; fine for slow-changing data</td>
+</tr>
+<tr>
+<td><strong>Long polling</strong></td>
+<td>client request held open until data or timeout, then re-issued</td>
+<td>low</td>
+<td>a request per message batch</td>
+<td>works through any HTTP infrastructure</td>
+</tr>
+<tr>
+<td><strong>Server-Sent Events (SSE)</strong></td>
+<td>server -&gt; client stream over HTTP</td>
+<td>low</td>
+<td>low</td>
+<td>text events, auto-reconnect with <code>Last-Event-ID</code>; ideal for LLM token streaming, feeds, notifications</td>
+</tr>
+<tr>
+<td><strong>WebSocket</strong></td>
+<td>full duplex over one TCP connection (HTTP Upgrade)</td>
+<td>lowest</td>
+<td>lowest per message</td>
+<td>chat, games, collaboration, presence</td>
+</tr>
+<tr>
+<td>(WebTransport / HTTP/3)</td>
+<td>duplex over QUIC</td>
+<td>low</td>
+<td></td>
+<td>newer, less universal</td>
+</tr>
+</tbody>
+</table></div>
+<h2>WebSocket at scale</h2>
+<ul>
+<li><strong>Connection gateway tier</strong> holds sockets; business logic lives behind it. Gateways are stateful, everything else stateless.</li>
+<li><strong>Event loop</strong> (epoll/kqueue: Netty, Go, Erlang/Elixir, Node), not a thread per connection. Memory per idle connection ~10 to 50 KB; 500K to 1M+ connections per tuned host is achievable (WhatsApp reported 2M+ per server on Erlang/FreeBSD).</li>
+<li><strong>Session registry:</strong> <code>user/device -&gt; gateway</code> in memory (Redis-class) so backends can route messages to the right gateway.</li>
+<li><strong>Heartbeats</strong> (ping/pong every 20 to 60 s) detect dead connections and keep NAT/load-balancer mappings alive. Terminate them at the gateway.</li>
+<li><strong>Load balancers:</strong> L4 or WebSocket-aware L7; long-lived connections make load uneven, so balance on connection count and rebalance on deploys.</li>
+<li><strong>Deploys and failures:</strong> draining a gateway forces reconnects. Clients reconnect with <strong>exponential backoff + jitter</strong>, then resync from their last cursor. Drain gradually to avoid a reconnect storm.</li>
+<li><strong>Auth:</strong> token at connect time, re-validate on expiry; per-connection rate limits.</li>
+<li><strong>Mobile:</strong> when the app is backgrounded the socket dies; use push notifications (APNs/FCM) to wake it.</li>
+</ul>
+<h2>Choosing</h2>
+<ul>
+<li>One-way updates (notifications, live scores, LLM streaming): <strong>SSE</strong>.</li>
+<li>Two-way, high-frequency (chat, multiplayer, docs): <strong>WebSocket</strong>.</li>
+<li>Restricted networks or very simple needs: <strong>long polling</strong> as fallback.</li>
+</ul>
+<h2>Interview script</h2>
+<ul>
+<li>"Clients hold a WebSocket to a gateway tier; at ~500K connections per node, 300M users need roughly 600 nodes plus headroom; heartbeats end at the gateway; a registry maps user to gateway; reconnects use jittered backoff and resume from a sequence cursor."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c20-operational-transformation">20 OT</a>, <a href="#c38-load-shedding-circuit-breaker-retries">38 Retries with jitter</a>, <a href="#c44-prefill-vs-decode">44 Prefill/decode streaming</a></p>
+<h2>References</h2>
+<ul>
+<li>RFC 6455, The WebSocket Protocol: https://datatracker.ietf.org/doc/html/rfc6455</li>
+<li>WHATWG HTML Living Standard, Server-sent events: https://html.spec.whatwg.org/multipage/server-sent-events.html</li>
+<li>RFC 6202, Known Issues and Best Practices for the Use of Long Polling and Streaming in Bidirectional HTTP: https://www.rfc-editor.org/rfc/rfc6202</li>
+<li>MDN Web Docs, The WebSocket API: https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API</li>
+<li>MDN Web Docs, Using server-sent events: https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events</li>
+<li>WhatsApp Blog, 1 million is so 2011: https://blog.whatsapp.com/1-million-is-so-2011</li>
+<li>Discord, How Discord Scaled Elixir to 5,000,000 Concurrent Users: https://discord.com/blog/how-discord-scaled-elixir-to-5-000-000-concurrent-users</li>
+<li>Slack Engineering, Real-time Messaging: https://slack.engineering/real-time-messaging/</li>
+</ul>

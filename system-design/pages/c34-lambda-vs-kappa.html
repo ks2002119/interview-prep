@@ -1,0 +1,43 @@
+<h1>34. Lambda vs Kappa Architecture</h1>
+<blockquote>
+<p>Lambda runs a fast streaming path and a slow exact batch path and merges them. Kappa uses only the stream and reprocesses by replaying the log.</p>
+</blockquote>
+<h2>Lambda</h2>
+<pre><code>            +--&gt; speed layer (stream, approximate, recent) --+
+raw events -|                                                 |--&gt; serving layer merges
+            +--&gt; batch layer (immutable master data, exact) --+
+</code></pre>
+<ul>
+<li>Batch layer periodically recomputes views from all raw data (correct, slow).</li>
+<li>Speed layer covers the gap since the last batch run (fast, maybe approximate).</li>
+<li><strong>Pros:</strong> correctness backstop, easy to fix bugs by rerunning batch.</li>
+<li><strong>Cons:</strong> two codebases computing the "same" thing that drift apart; operational cost.</li>
+</ul>
+<h2>Kappa</h2>
+<pre><code>raw events -&gt; durable replayable log (Kafka, long retention) -&gt; stream job v1 -&gt; table v1
+                                                       \--&gt; stream job v2 (replay from offset 0) -&gt; table v2 -&gt; switch readers
+</code></pre>
+<ul>
+<li>One processing codebase; to fix a bug or change logic, start a new job from the beginning of the log and cut over.</li>
+<li><strong>Requires:</strong> long log retention (or tiered storage), a stream engine with good state handling and event-time semantics.</li>
+<li><strong>Cons:</strong> replaying months of data through a streaming job can be slow/expensive; some analytics are simpler in batch.</li>
+</ul>
+<h2>Today's common practice</h2>
+<ul>
+<li>Unified engines (Flink, Spark Structured Streaming, Beam) run the same code in batch and streaming modes.</li>
+<li>Lakehouse tables (Delta, Iceberg, Hudi) serve as both the batch store and a streaming sink/source.</li>
+<li>For money/billing, keep a <strong>batch reconciliation</strong> of the streamed results even in a Kappa-style system.</li>
+</ul>
+<h2>Interview script</h2>
+<ul>
+<li>"Real-time dashboards come from the stream; billing uses a daily batch job over the raw log, which also corrects late and duplicate events. If the stream logic changes, we replay from the log rather than maintain a second codebase."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c33-windows-and-watermarks">33 Windows</a>, <a href="#c32-log-based-brokers-kafka">32 Kafka</a>, <a href="#c23-count-min-sketch-and-top-k">23 Top-K</a></p>
+<h2>References</h2>
+<ul>
+<li>Nathan Marz, How to beat the CAP theorem (origin of Lambda): http://nathanmarz.com/blog/how-to-beat-the-cap-theorem.html</li>
+<li>Jay Kreps, Questioning the Lambda Architecture (origin of Kappa): https://www.oreilly.com/radar/questioning-the-lambda-architecture/</li>
+<li>Microsoft Azure Architecture Center, Big data architectures (lambda and kappa): https://learn.microsoft.com/en-us/azure/architecture/databases/guide/big-data-architectures</li>
+<li>Akidau et al., The Dataflow Model (VLDB 2015): https://www.vldb.org/pvldb/vol8/p1792-Akidau.pdf</li>
+</ul>

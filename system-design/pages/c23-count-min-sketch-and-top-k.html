@@ -1,0 +1,80 @@
+<h1>23. Count-min Sketch and Top-K (Heavy Hitters)</h1>
+<blockquote>
+<p>A fixed-size table of counters that estimates how often each item appeared in a huge stream. It may overcount, never undercounts. Paired with a small heap it finds the top K items.</p>
+</blockquote>
+<h2>Structure</h2>
+<pre><code>d rows (one hash function each) x w columns of counters
+
+update(x):  for each row i: C[i][h_i(x)] += 1
+estimate(x): min over rows i of C[i][h_i(x)]
+</code></pre>
+<p>Collisions only <strong>add</strong> to a counter, so every row overestimates; the <strong>minimum</strong> is the least-polluted estimate.</p>
+<h2>Error guarantee</h2>
+<p>With w = ⌈e/ε⌉ and d = ⌈ln(1/δ)⌉:
+estimate(x) &lt;= true(x) + ε × N with probability at least 1 - δ (N = total count).</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>ε</th>
+<th>δ</th>
+<th>w</th>
+<th>d</th>
+<th>Memory (4-byte counters)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.001</td>
+<td>0.01</td>
+<td>2,719</td>
+<td>5</td>
+<td>~54 KB</td>
+</tr>
+<tr>
+<td>0.0001</td>
+<td>0.001</td>
+<td>27,183</td>
+<td>7</td>
+<td>~760 KB</td>
+</tr>
+</tbody>
+</table></div>
+<p>Memory is independent of how many distinct items exist. Error is relative to the <strong>total</strong>, so estimates are good for frequent items and noisy for rare ones, which is exactly what heavy-hitter queries need.</p>
+<h2>Top-K with a heap</h2>
+<pre><code>for each event x:
+    cms.update(x)
+    est = cms.estimate(x)
+    if x in heap: update its count
+    elif heap.size &lt; K: push (est, x)
+    elif est &gt; heap.min: pop min, push (est, x)
+</code></pre>
+<ul>
+<li>Per time window (e.g., per minute), then merge windows: sketches with the same dimensions and hashes <strong>add element-wise</strong>, so per-shard sketches merge cheaply.</li>
+<li>Alternatives: <strong>Space-Saving / Misra-Gries</strong> (keep K counters directly, deterministic bounds), Redis Top-K (HeavyKeeper).</li>
+</ul>
+<h2>Architecture pattern (trending / top-K service)</h2>
+<ol>
+<li>Stream partitioned by item; each worker keeps a sketch + heap per window.</li>
+<li>Workers emit their local top-K; an aggregator merges.</li>
+<li>Exact counts, if required, come from a batch job (lambda style) that corrects the approximate results.</li>
+</ol>
+<h2>Gotchas</h2>
+<ul>
+<li>Global top-K from local top-Ks can miss items that are moderately frequent everywhere; keep local top-(K × factor) to reduce the risk.</li>
+<li>Conservative update (increment only counters equal to the current minimum) reduces overestimation.</li>
+</ul>
+<h2>Interview script</h2>
+<ul>
+<li>"Exact counting of every hashtag is too expensive, so each partition keeps a count-min sketch plus a min-heap per minute; sketches merge by addition; a nightly batch job produces exact numbers for billing."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c22-bloom-filter">22 Bloom filter</a>, <a href="#c24-hyperloglog">24 HyperLogLog</a>, <a href="#c33-windows-and-watermarks">33 Windows</a>, <a href="#c34-lambda-vs-kappa">34 Lambda/Kappa</a></p>
+<h2>References</h2>
+<ul>
+<li>Cormode and Muthukrishnan, An Improved Data Stream Summary: The Count-Min Sketch and its Applications (LATIN 2004 version, PDF): https://dsf.berkeley.edu/cs286/papers/countmin-latin2004.pdf</li>
+<li>Same paper, journal version (Journal of Algorithms 2005): https://doi.org/10.1016/j.jalgor.2003.12.001</li>
+<li>Count-min sketch: https://en.wikipedia.org/wiki/Count%E2%80%93min_sketch</li>
+<li>Metwally, Agrawal, El Abbadi, Efficient Computation of Frequent and Top-k Elements in Data Streams (Space-Saving): https://www.cs.ucsb.edu/sites/default/files/documents/2005-23.pdf</li>
+<li>Redis docs, Count-min sketch: https://redis.io/docs/latest/develop/data-types/probabilistic/count-min-sketch/</li>
+<li>Redis docs, Top-K: https://redis.io/docs/latest/develop/data-types/probabilistic/top-k/</li>
+</ul>

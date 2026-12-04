@@ -1,0 +1,83 @@
+<h1>10. Consistent Hashing and Virtual Nodes</h1>
+<blockquote>
+<p>Map nodes and keys onto the same hash ring; each key belongs to the next node clockwise. Adding or removing a node moves only about 1/N of the keys.</p>
+</blockquote>
+<h2>Why not <code>hash(key) mod N</code></h2>
+<p>Change N from 10 to 11 and ~91% of keys map to a different node: a cache would lose almost all hits; a database would move almost all data.</p>
+<h2>The ring</h2>
+<pre><code>            0
+      N3 .     . K1 -&gt; N1
+    .              .
+ K3                 N1
+    .              .
+      N2 .  K2 . 
+          2^32
+K1 -&gt; next node clockwise = N1
+Add N4 between N2 and N3: only keys in (N2, N4] move from N3 to N4.
+</code></pre>
+<h2>Virtual nodes</h2>
+<ul>
+<li>Each physical node owns many points (e.g., 100 to 256 "vnodes") on the ring.</li>
+<li><strong>Evens out load</strong> (few random points leave big gaps).</li>
+<li>When a node dies, its load spreads across <strong>many</strong> nodes instead of one neighbour.</li>
+<li><strong>Heterogeneous hardware:</strong> bigger machines get more vnodes.</li>
+</ul>
+<h2>Replication on the ring</h2>
+<p>Store each key on the next <strong>N distinct physical nodes</strong> clockwise (the "preference list" in Dynamo). Skip vnodes belonging to a node already chosen; prefer different racks/zones.</p>
+<h2>Alternatives</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Algorithm</th>
+<th>Idea</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Rendezvous (HRW)</strong></td>
+<td>for each key, score every node <code>hash(key, node)</code>, pick highest</td>
+<td>no ring, simple, O(N) per lookup</td>
+</tr>
+<tr>
+<td><strong>Jump consistent hash</strong></td>
+<td>arithmetic, no memory</td>
+<td>nodes must be numbered 0..N-1, only add/remove at the end</td>
+</tr>
+<tr>
+<td><strong>Bounded loads</strong></td>
+<td>cap any node at (1+ε) × average, overflow to next</td>
+<td>used to avoid hot nodes (Vimeo, Google)</td>
+</tr>
+<tr>
+<td><strong>Maglev hashing</strong></td>
+<td>lookup table, fast and even</td>
+<td>load balancers</td>
+</tr>
+<tr>
+<td><strong>Fixed partitions + map</strong></td>
+<td>4096 partitions assigned to nodes</td>
+<td>most databases do this in practice</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Gotchas</h2>
+<ul>
+<li>Membership must be agreed on (gossip or a coordination service) or clients route to different nodes.</li>
+<li>Consistent hashing evens out <strong>keys</strong>, not <strong>traffic</strong>: a hot key is still hot.</li>
+</ul>
+<h2>Interview script</h2>
+<ul>
+<li>"Cache and KV shards are placed with consistent hashing and ~200 vnodes per node, so adding a node moves about 1/N of keys and a failure spreads evenly."</li>
+<li><strong>Probe:</strong> "Hot key?" Consistent hashing doesn't help; replicate the key or cache it locally (<a href="#c50-hot-partitions">50</a>).</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c09-sharding">09 Sharding</a>, <a href="#c12-quorums">12 Quorums</a>, <a href="#c40-cache-stampede-and-hot-keys">40 Hot keys</a></p>
+<h2>References</h2>
+<ul>
+<li>Karger et al., Consistent Hashing and Random Trees (STOC 1997): https://dl.acm.org/doi/10.1145/258533.258660</li>
+<li>DeCandia et al., Dynamo: Amazon's Highly Available Key-value Store (SOSP 2007): https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf</li>
+<li>Lamping and Veach, A Fast, Minimal Memory, Consistent Hash Algorithm (jump hash): https://arxiv.org/abs/1406.2294</li>
+<li>Mirrokni, Thorup, Zadimoghaddam, Consistent Hashing with Bounded Loads: https://arxiv.org/abs/1608.01350</li>
+<li>Rendezvous hashing: https://en.wikipedia.org/wiki/Rendezvous_hashing</li>
+</ul>

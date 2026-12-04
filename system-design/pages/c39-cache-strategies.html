@@ -1,0 +1,85 @@
+<h1>39. Caching Strategies</h1>
+<blockquote>
+<p>Keep frequently read data in fast storage (memory) close to the reader. The hard parts are keeping it fresh enough and surviving when it's empty.</p>
+</blockquote>
+<h2>Where caches live</h2>
+<p>Browser -&gt; CDN edge -&gt; API gateway -&gt; application in-process cache -&gt; distributed cache (Redis/Memcached) -&gt; database buffer pool.</p>
+<h2>Read/write patterns</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Pattern</th>
+<th>Read</th>
+<th>Write</th>
+<th>Pros</th>
+<th>Cons</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Cache-aside (lazy)</strong></td>
+<td>app checks cache; on miss reads DB and fills</td>
+<td>app writes DB, then <strong>deletes</strong> cache key</td>
+<td>simple, cache holds only what's used</td>
+<td>first read misses; race windows</td>
+</tr>
+<tr>
+<td><strong>Read-through</strong></td>
+<td>cache library loads from DB on miss</td>
+<td>(with write-through)</td>
+<td>app code simpler</td>
+<td>library/provider support needed</td>
+</tr>
+<tr>
+<td><strong>Write-through</strong></td>
+<td></td>
+<td>write cache and DB synchronously</td>
+<td>cache always fresh</td>
+<td>write latency, caches unread data</td>
+</tr>
+<tr>
+<td><strong>Write-behind (write-back)</strong></td>
+<td></td>
+<td>write cache, flush to DB asynchronously</td>
+<td>fast writes, batching</td>
+<td><strong>data loss</strong> if cache dies</td>
+</tr>
+<tr>
+<td><strong>Refresh-ahead</strong></td>
+<td>refresh popular keys before expiry</td>
+<td></td>
+<td>no miss latency for hot keys</td>
+<td>wasted refreshes</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Invalidation</h2>
+<ul>
+<li><strong>Delete on write</strong> (not update): avoids races where an older value overwrites a newer one in the cache.</li>
+<li><strong>TTL</strong> as a safety net so any missed invalidation self-heals; add <strong>jitter</strong> so keys don't expire together.</li>
+<li><strong>Versioned keys</strong> (<code>user:42:v7</code>): new version = new key, no invalidation needed.</li>
+<li><strong>Change data capture</strong> to invalidate from the DB's log (catches writes from any service).</li>
+<li>The classic race (cache-aside): reader misses, reads old value; writer updates DB and deletes key; reader then writes the old value into the cache. Mitigations: short TTL, Facebook's <strong>lease</strong> tokens on misses, or delete twice with a delay.</li>
+</ul>
+<h2>Eviction</h2>
+<p>LRU (most common), LFU (better for skewed popularity), TTL-based, size-aware. Watch <strong>hit ratio</strong>; a 99% to 98% drop doubles DB load.</p>
+<h2>What to cache</h2>
+<ul>
+<li>Read-heavy, tolerant of brief staleness: profiles, catalog, feed pages, rendered fragments, permission lookups (with short TTL), computed aggregates.</li>
+<li>Not the source of truth for money or inventory decisions.</li>
+</ul>
+<h2>Sizing</h2>
+<p>Working set, not total data: the 20% of keys taking 80% of reads. 50M hot items × 1 KB = 50 GB, a small Redis cluster.</p>
+<h2>Interview script</h2>
+<ul>
+<li>"Cache-aside in Redis for profiles with delete-on-write and a 10-minute TTL with jitter as a safety net; hit ratio around 95%, so the DB sees 5% of reads. Losing the cache is survivable because we can warm it gradually and coalesce misses."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c40-cache-stampede-and-hot-keys">40 Stampede and hot keys</a>, <a href="#c41-cdn-and-presigned-urls">41 CDN</a>, <a href="#c03-outbox-pattern">03 Outbox / CDC</a></p>
+<h2>References</h2>
+<ul>
+<li>Nishtala et al., Scaling Memcache at Facebook (NSDI 2013): https://www.usenix.org/system/files/conference/nsdi13/nsdi13-final170_update.pdf</li>
+<li>AWS Builders' Library, Caching challenges and strategies: https://aws.amazon.com/builders-library/caching-challenges-and-strategies/</li>
+<li>Microsoft Azure Architecture Center, Cache-Aside pattern: https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside</li>
+<li>AWS Whitepaper, Database Caching Strategies Using Redis (caching patterns): https://docs.aws.amazon.com/whitepapers/latest/database-caching-strategies-using-redis/caching-patterns.html</li>
+</ul>

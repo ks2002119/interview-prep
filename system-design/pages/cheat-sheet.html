@@ -1,0 +1,240 @@
+<h1>System Design Cheat Sheet (Staff)</h1>
+<h2>1. The 45-minute clock</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Min</th>
+<th>Do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0-5</td>
+<td>Scope: users, features in/out, scale, consistency needs. <strong>Decide out loud.</strong></td>
+</tr>
+<tr>
+<td>5-10</td>
+<td>Numbers: find the ONE number that drives the design</td>
+</tr>
+<tr>
+<td>10-20</td>
+<td>API + data model + write path + read path (draw it)</td>
+</tr>
+<tr>
+<td>20-35</td>
+<td>Deep dive 2-3 hard parts (you pick them, don't wait)</td>
+</tr>
+<tr>
+<td>35-45</td>
+<td>Failure modes, multi-region, monitoring/SLO, what you'd do next</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Staff signals:</strong> drive the conversation, scope hard, quantify, state trade-offs with a switch condition, talk operations (deploys, failures, on-call).
+<strong>Common habit to fix:</strong> getting the mechanism right, then stopping. <strong>Every answer: + a number + a failure mode.</strong></p>
+<h2>2. Five-line skeleton (any problem)</h2>
+<ol>
+<li><strong>Hard part</strong> in one sentence</li>
+<li><strong>Number</strong> that drives it</li>
+<li><strong>Design</strong>: write path, read path</li>
+<li><strong>Trade-off</strong>: X over Y because Z, I'd switch if W</li>
+<li><strong>Failure mode</strong>: what breaks first, how it recovers</li>
+</ol>
+<h2>3. Estimation kit</h2>
+<ul>
+<li>1 day ≈ <strong>10^5 s</strong>. 1M/day ≈ <strong>10 QPS</strong>. Peak = <strong>2-3x</strong> average.</li>
+<li>DAU ≈ 20-50% of MAU. Reads:writes often 10:1 to 100:1.</li>
+<li>Storage = items/day × size × 365 × <strong>3 replicas</strong> (≈1.5x with erasure coding). Add thumbnails/metadata/index 20-30%.</li>
+<li><strong>&lt; ~100 GB working set: fits in memory</strong> (one big box or a small sharded cache).</li>
+<li>One node: ~10K-100K QPS cache, ~1-10K QPS DB writes, ~500K-1M idle WebSockets.</li>
+<li>Latency: memory 100 ns, SSD 100 µs, same-DC RTT 0.5 ms, cross-region 80-150 ms.</li>
+<li>Round hard, state assumptions, check if a 2x change alters the design (usually not).</li>
+</ul>
+<p><strong>Worked:</strong> chat 2B MAU → 1B DAU × 40 msgs = 40B/day = 400K/s avg, ~1M/s peak; real driver = <strong>300M connections</strong>. Photos 50M/day × 1 MB = 50 TB/day ≈ 20 PB/yr raw → <strong>60 PB with 3x</strong> (~30 PB erasure coded). 10M API keys × 100 B = 1 GB → fits one Redis node; catch = single point of failure + hot keys → replicate/shard anyway.</p>
+<h2>4. Decision sentence</h2>
+<blockquote>
+<p>"I'd pick <strong>X</strong> over <strong>Y</strong> because <strong>Z</strong>. It costs <strong>C</strong>. I'd switch if <strong>W</strong>."</p>
+</blockquote>
+<h2>5. Pattern toolbox</h2>
+<ul>
+<li><strong>At-least-once + idempotency key = exactly-once effect.</strong> Never say "exactly once" alone.</li>
+<li><strong>Outbox</strong>: write row + event in one DB txn, relay publishes.</li>
+<li><strong>Allowance / lease</strong>: central budget hands out slices; overspend ≤ N × allowance. (Ad budgets, distributed rate limit.)</li>
+<li><strong>Fencing token / conditional write</strong>: stops a stale owner after failover.</li>
+<li><strong>Consistent hashing + vnodes</strong>; <strong>quorum R + W &gt; N</strong>; hinted handoff; Merkle repair.</li>
+<li><strong>Push vs pull vs hybrid</strong> fan-out (celebrity threshold).</li>
+<li><strong>Cache</strong>: cache-aside, TTL + jitter, request coalescing for stampedes, hot-key replication.</li>
+<li><strong>Queue</strong> to absorb bursts; separate priority queues so bulk never delays urgent.</li>
+<li><strong>Backpressure / admission control / load shedding</strong> by tier.</li>
+<li><strong>Geohash / S2 / quadtree</strong> for location. <strong>Count-min sketch + heap</strong> for top-K.</li>
+<li><strong>CRDT vs OT</strong> for collaboration. <strong>Double-entry ledger</strong> for money.</li>
+<li><strong><code>effect: unknown</code></strong>: timeout on a side effect = unknown, reconcile, never blindly retry.</li>
+<li><strong>Cursor pagination</strong>, never offset at scale.</li>
+</ul>
+<h2>6. Rate limiter (mock prompt: public API, per-customer limits)</h2>
+<ul>
+<li>Token bucket (bursty OK) vs sliding window counter (smooth). Key = API key (+ endpoint).</li>
+<li>Counters in sharded Redis-class store, atomic Lua/INCR + TTL; 10M keys ≈ 1 GB.</li>
+<li>Scale/latency: <strong>local allowance</strong> per gateway node pulled from central budget, overspend ≤ nodes × allowance.</li>
+<li>Fail open vs fail closed (open for most APIs, closed for expensive/abuse).</li>
+<li>Return 429 + <code>Retry-After</code> + <code>X-RateLimit-*</code> headers. Tiered plans in config. Multi-region: per-region budget split.</li>
+</ul>
+<h2>7. News feed</h2>
+<ul>
+<li><strong>Hybrid</strong>: push post ids to followers' timelines for normal users; <strong>pull celebrity posts at read time</strong> (threshold ~10K-1M followers) and merge.</li>
+<li>Per-author recent-posts list; timeline cache holds ids only; hydrate + <strong>filter (blocks/deletes) at read</strong>.</li>
+<li><strong>Ranking is a separate stage</strong> (candidate gen → rank → filter). Cursor pagination.</li>
+<li>Probes: celebrity post fan-out storm, inactive users (don't push to them), delete/edit propagation.</li>
+</ul>
+<h2>8. Chat (full deep dive)</h2>
+<ul>
+<li><strong>Numbers:</strong> 1M msg/s peak, ~3M/s incl receipts, <strong>300M connections → ~1000 gateways</strong>, <strong>heartbeats 10M/s stop at gateway</strong>, session registry ~30 GB in memory.</li>
+<li><strong>Fork:</strong> store-and-forward (WhatsApp, delete after delivery) vs persistent history (Messenger, ~9 PB/yr).</li>
+<li><strong>Data:</strong> <code>messages (conv_id, bucket, seq)</code>, <code>dedupe (conv_id, client_msg_id)</code>, per-user <strong>inbox</strong> of pointers (one-query sync), <code>user_conv</code> with <strong>read cursors (not receipt rows)</strong>, <code>sessions user→device→gateway</code>.</li>
+<li><strong>Send:</strong> gateway → owner of conv (consistent hash) → dedupe → <strong>assign seq</strong> → durable write → <strong>ack (1 tick)</strong> → fan-out to inboxes incl sender's other devices → online: push via gateway; offline: APNs/FCM.</li>
+<li><strong>Registry is a hint, inbox is the truth.</strong></li>
+<li><strong>Ordering:</strong> server seq per conversation, conditional insert blocks stale owner, client fills gaps.</li>
+<li><strong>Groups:</strong> ≤1K fan-out on write; huge channels fan-out on read.</li>
+<li><strong>Presence:</strong> only for open chats, debounce 30 s, lossy. Typing never stored.</li>
+<li><strong>Ops:</strong> reconnect storms (jitter, backoff, admission), <strong>deploys = 300M reconnects</strong> → slow drain.</li>
+<li><strong>Multi-region:</strong> conversation home region assigns seq; cross-region +1 WAN hop; state RPO.</li>
+<li><strong>SLO:</strong> 99.9% delivered to online users &lt; 500 ms.</li>
+</ul>
+<h2>9. The 17 problems, one line each</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Problem</th>
+<th>Hard part</th>
+<th>Core move</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Ad click aggregation / top-K</td>
+<td>correct counts, late events</td>
+<td>stream + 1-min windows + click-id dedupe; watermark + nightly batch recompute; pre-aggregate hot ads</td>
+</tr>
+<tr>
+<td>2</td>
+<td>URL shortener</td>
+<td>unique codes, 100:1 reads</td>
+<td>counter ranges → base62, KV + cache; 301 vs 302 (analytics)</td>
+</tr>
+<tr>
+<td>3</td>
+<td>News feed</td>
+<td>fan-out</td>
+<td>hybrid push/pull (above)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Chat</td>
+<td>300M connections, order</td>
+<td>see section 8</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Google Docs</td>
+<td>concurrent edits</td>
+<td>doc pinned to one server, OT + op log + snapshots; CRDT for offline</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Dropbox</td>
+<td>efficient sync</td>
+<td>4 MB chunks + hashes, dedupe, strong metadata DB, blob store, conflicted copy</td>
+</tr>
+<tr>
+<td>7</td>
+<td>YouTube</td>
+<td>transcode + deliver</td>
+<td>transcode DAG → HLS segments → blob + CDN, adaptive bitrate; lazy transcode long tail</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Typeahead</td>
+<td>&lt; 100 ms per keystroke</td>
+<td>trie with top-K per node, built offline, sharded by prefix; debounce, browser cache</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Nearby / Uber</td>
+<td>moving points</td>
+<td>geohash/S2 cells, in-memory index, query cell + neighbors; adaptive cells in dense areas</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Job scheduler</td>
+<td>on time, once in effect</td>
+<td>store by next_run, partition leases, queue, idempotent jobs, fencing token</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Notifications</td>
+<td>channels, no spam</td>
+<td>prefs + dedupe + per-user limits, per-channel queues, priority split, idempotency key</td>
+</tr>
+<tr>
+<td>12</td>
+<td>KV store (Dynamo)</td>
+<td>scale + availability</td>
+<td>consistent hashing, N=3, quorum, hinted handoff, Merkle; AP vs CP (Raft)</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Web crawler</td>
+<td>scale + politeness</td>
+<td>per-host frontier queues, hash by host, Bloom seen-set, content hash dedupe, trap limits</td>
+</tr>
+<tr>
+<td>14</td>
+<td>LLM serving</td>
+<td>GPU memory</td>
+<td>KV cache bounds concurrency, continuous batching, prefix cache, admission + tier shedding</td>
+</tr>
+<tr>
+<td>15</td>
+<td>RAG</td>
+<td>grounded + permissioned</td>
+<td>parse → chunk → vector + keyword → rerank → cite; <strong>ACL filter at retrieval</strong>; evals</td>
+</tr>
+<tr>
+<td>16</td>
+<td>Payments</td>
+<td>never lose, never double</td>
+<td>idempotency key, double-entry append-only ledger, state machine, reconciliation, outbox, <code>effect: unknown</code></td>
+</tr>
+<tr>
+<td>17</td>
+<td>Ticketmaster</td>
+<td>flash crowd</td>
+<td>virtual waiting room, 10-min hold with expiry, conditional commit, bot defense</td>
+</tr>
+</tbody>
+</table></div>
+<h2>10. LLM serving numbers</h2>
+<ul>
+<li>70B model with GQA: <strong>~320 KB KV cache per token</strong> → 4K-token sequence ≈ <strong>1.3 GB</strong>.</li>
+<li>8 × 80 GB node, minus ~140 GB weights (FP16) → ~<strong>380 concurrent 4K sequences</strong>.</li>
+<li>Prefill = compute bound (TTFT); decode = memory-bandwidth bound (tokens/s).</li>
+<li>Continuous batching, paged KV, prefix caching for shared system prompts, speculative decoding.</li>
+<li>Admission by KV budget; shed free tier first; reserve estimated tokens, reconcile at end; meter idempotently by request id.</li>
+</ul>
+<h2>11. Multi-region quick rules</h2>
+<ul>
+<li>Active-passive (simple, RPO &gt; 0) vs active-active (needs conflict handling or home-region per entity).</li>
+<li><strong>Home region per entity</strong> (user, conversation, account) gives ordering without global consensus.</li>
+<li>Async replication = state the RPO. Sync = cross-region latency on writes.</li>
+<li>Route reads local, writes to home. Global uniqueness (usernames, money) = single home or consensus.</li>
+</ul>
+<h2>12. Pitfalls</h2>
+<ul>
+<li>Jumping to boxes before scope + numbers.</li>
+<li>Naming tech without a reason ("Kafka") instead of a property ("ordered, replayable log").</li>
+<li>No failure mode, no number, no switch condition.</li>
+<li>"Exactly once" unqualified. Filtering permissions after generation. Offset pagination.</li>
+<li>Waiting for the interviewer to pick the deep dive. <strong>You pick.</strong></li>
+</ul>

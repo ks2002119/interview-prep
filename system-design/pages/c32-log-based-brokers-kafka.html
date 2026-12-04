@@ -1,0 +1,67 @@
+<h1>32. Log-based Message Brokers (Kafka model) vs Queues</h1>
+<blockquote>
+<p>A log broker stores messages in ordered, append-only, replayable partitions; consumers track their own position. A queue hands each message to one worker and deletes it on ack.</p>
+</blockquote>
+<h2>Kafka's model</h2>
+<pre><code>Topic &quot;clicks&quot;, 4 partitions
+P0: [0][1][2][3][4]...      producer: partition = hash(key) mod 4
+P1: [0][1][2]...
+P2: ...
+P3: ...
+Consumer group &quot;aggregator&quot;: C1 reads P0,P1   C2 reads P2,P3   (each partition -&gt; exactly one consumer in the group)
+Consumer group &quot;archiver&quot;:   independent offsets, reads everything again
+</code></pre>
+<ul>
+<li><strong>Ordering only within a partition.</strong> Choose the key that needs ordering (<code>ad_id</code>, <code>conv_id</code>, <code>account_id</code>).</li>
+<li><strong>Offsets:</strong> consumer commits the position it has processed. Commit after processing = at-least-once.</li>
+<li><strong>Retention:</strong> by time or size (days to forever, or compacted to latest value per key). Enables <strong>replay</strong> and new consumers reading history.</li>
+<li><strong>Scale:</strong> parallelism = number of partitions. More consumers than partitions sit idle.</li>
+<li><strong>Durability:</strong> each partition replicated (replication factor 3); <code>acks=all</code> + <code>min.insync.replicas=2</code> means a write survives one broker loss.</li>
+</ul>
+<h2>Queue model (SQS, RabbitMQ, Azure Service Bus queues)</h2>
+<ul>
+<li>Message delivered to one consumer, hidden for a visibility timeout, deleted on ack, redelivered if not acked.</li>
+<li>Per-message ack, delays, dead-letter queues, priorities.</li>
+<li>No replay (once consumed it's gone); ordering only with FIFO variants (lower throughput).</li>
+</ul>
+<h2>When to use which</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Choose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Event streaming, multiple independent consumers, replay, ordered per key, high throughput</td>
+<td><strong>Log</strong> (Kafka, Azure Event Hubs, Kinesis, Pulsar)</td>
+</tr>
+<tr>
+<td>Task distribution, per-task retries/DLQ, variable processing time</td>
+<td><strong>Queue</strong> (SQS, Service Bus, RabbitMQ)</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Operational gotchas</h2>
+<ul>
+<li><strong>Hot partition:</strong> one key dominating (a viral ad) overloads one partition. Salt the key or pre-aggregate at producers (<a href="#c50-hot-partitions">50</a>).</li>
+<li><strong>Consumer lag</strong> is the key metric; alert on it.</li>
+<li><strong>Poison message</strong> blocks a partition (ordered processing). Send to a DLQ / retry topic after N attempts.</li>
+<li><strong>Rebalancing</strong> pauses consumers when membership changes; use cooperative rebalancing / static membership.</li>
+<li>Increasing partitions changes key-to-partition mapping (breaks per-key order for in-flight data).</li>
+</ul>
+<h2>Interview script</h2>
+<ul>
+<li>"Click events go to Kafka partitioned by ad_id so each ad's events are ordered and one aggregator owns them; seven-day retention lets us replay after a bug; consumer lag is our main alert."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c02-delivery-semantics">02 Delivery semantics</a>, <a href="#c33-windows-and-watermarks">33 Windows</a>, <a href="#c35-backpressure">35 Backpressure</a>, <a href="#c03-outbox-pattern">03 Outbox</a></p>
+<h2>References</h2>
+<ul>
+<li>Apache Kafka documentation (design, semantics, replication): https://kafka.apache.org/documentation/</li>
+<li>Jay Kreps, The Log: What every software engineer should know about real-time data's unifying abstraction (archived LinkedIn Engineering post): https://web.archive.org/web/2023/https://engineering.linkedin.com/distributed-systems/log-what-every-software-engineer-should-know-about-real-time-datas-unifying</li>
+<li>Kreps, Narkhede, Rao, Kafka: a Distributed Messaging System for Log Processing (NetDB 2011): https://www.microsoft.com/en-us/research/wp-content/uploads/2017/09/Kafka.pdf</li>
+<li>Microsoft Learn, Azure Event Hubs overview: https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-about</li>
+<li>Microsoft Learn, Compare Azure messaging services (Event Grid, Event Hubs, Service Bus): https://learn.microsoft.com/en-us/azure/service-bus-messaging/compare-messaging-services</li>
+</ul>

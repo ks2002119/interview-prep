@@ -1,0 +1,275 @@
+<h1>Chat Deep Dive (WhatsApp / Messenger scale)</h1>
+<h2>0. How to spend the 45 minutes</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Minutes</th>
+<th>Topic</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0 to 5</td>
+<td>Scope and requirements</td>
+</tr>
+<tr>
+<td>5 to 10</td>
+<td>Numbers, which point to connections as the real problem</td>
+</tr>
+<tr>
+<td>10 to 20</td>
+<td>API, data model, send path</td>
+</tr>
+<tr>
+<td>20 to 35</td>
+<td>Deep dives: ordering, delivery guarantees, groups, presence, reconnect storms</td>
+</tr>
+<tr>
+<td>35 to 45</td>
+<td>Failure modes, multi-region, monitoring</td>
+</tr>
+</tbody>
+</table></div>
+<h2>1. Scope</h2>
+<ol>
+<li>1:1 and groups? <strong>Both. Groups capped at about 1K.</strong></li>
+<li>Server-side history, or delete after delivery? <strong>The biggest fork.</strong> WhatsApp model: store until delivered, tiny storage. Messenger/Slack model: history forever, search, petabytes.</li>
+<li>Multiple devices per user? <strong>Yes</strong>, so each device keeps its own cursor.</li>
+<li>End-to-end encryption? Mention it, keep it out of the core design (section 9).</li>
+<li>Media? Yes, on a separate path.</li>
+</ol>
+<p><strong>Non-functional:</strong> delivery to online users under ~200 ms p99 in region; never lose an acknowledged message; same order for every member; presence and typing are best-effort.</p>
+<h2>2. Numbers</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th>Math</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Messages</td>
+<td>40B/day ÷ 10^5 s</td>
+<td>400K/s average, <strong>~1M/s peak</strong></td>
+</tr>
+<tr>
+<td>Deliveries</td>
+<td>groups give ~1.5x</td>
+<td>~1.5M/s</td>
+</tr>
+<tr>
+<td>Receipts</td>
+<td>delivered + read, ~2 per message</td>
+<td><strong>~3M/s events total</strong></td>
+</tr>
+<tr>
+<td>Concurrent connections</td>
+<td></td>
+<td><strong>~300M</strong></td>
+</tr>
+<tr>
+<td>Gateways</td>
+<td>300M ÷ 500K per node</td>
+<td>600, <strong>~1,000</strong> with headroom</td>
+</tr>
+<tr>
+<td>Heartbeats</td>
+<td>300M every 30 s</td>
+<td><strong>10M/s</strong></td>
+</tr>
+<tr>
+<td>Session registry</td>
+<td>300M × ~100 B</td>
+<td>~30 GB, fits in memory</td>
+</tr>
+<tr>
+<td>Storage if history kept</td>
+<td>40B × 200 B = 8 TB/day, ×3</td>
+<td>~9 PB/year</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Say out loud:</strong>
+1. Heartbeats are 10x the message rate, so they stop at the gateway.
+2. Receipts triple the traffic, so store a read cursor per user per conversation, not a row per receipt.
+3. The hard part is 300M open connections, not the message rate.</p>
+<h2>3. API</h2>
+<ul>
+<li><strong>WebSocket, client to server:</strong> <code>send {client_msg_id, conv_id, body}</code>, <code>ack {seq}</code>, <code>read {conv_id, seq}</code>, <code>typing {conv_id}</code>, <code>sync {inbox_cursor}</code>.</li>
+<li><strong>Server to client:</strong> <code>msg {conv_id, seq, sender, body}</code>, <code>sent_ack {client_msg_id, seq}</code>, <code>receipt</code>, <code>presence</code>.</li>
+<li><strong>REST:</strong> create conversation, manage members, page history by <code>seq</code>, presigned media upload URL.</li>
+<li><code>client_msg_id</code> is a UUID from the device: the idempotency key for retries.</li>
+</ul>
+<h2>4. Data model</h2>
+<pre><code>messages   PK (conv_id, bucket)  CK seq -&gt; sender, client_msg_id, body/ptr, ts
+dedupe     (conv_id, client_msg_id) -&gt; seq            TTL ~1 day
+inbox      PK user_id  CK inbox_seq -&gt; (conv_id, seq) pointers, not bodies
+user_conv  PK user_id  CK conv_id -&gt; last_delivered_seq, last_read_seq
+sessions   user_id -&gt; {device_id -&gt; gateway_id}       in memory, sharded, replicated
+</code></pre>
+<ul>
+<li><strong>Store:</strong> wide-column (Cassandra/HBase class): write-heavy append plus range scan by key.</li>
+<li><strong>Why a per-user inbox:</strong> reconnect sync is one query ("everything after cursor N"). Cost: fan-out on write, fine because groups are capped. Chat pushes and the feed pulls because chat has a bounded recipient count and latency is the product.</li>
+</ul>
+<h2>5. Send path</h2>
+<ol>
+<li>Device sends <code>send</code> with its <code>client_msg_id</code>; UI shows a clock.</li>
+<li>Gateway forwards to the message service, routed by <code>conv_id</code> (one owner per conversation).</li>
+<li>Owner checks <code>dedupe</code>; a repeat returns the existing <code>seq</code>.</li>
+<li>Owner assigns <code>seq = last + 1</code> and writes with a quorum, conditional insert ("if <code>(conv_id, seq)</code> doesn't exist").</li>
+<li>Owner sends <code>sent_ack {seq}</code>: one tick. <strong>Ack after the durable write, before delivery.</strong></li>
+<li>Fan-out: append <code>(conv_id, seq)</code> to every recipient inbox, including the sender's other devices.</li>
+<li>Look up sessions. Online: RPC to the gateway, device acks, cursor advances, delivered receipt (two ticks). Offline or RPC fails: push notification on its own queue.</li>
+<li><code>read {seq}</code> updates <code>last_read_seq</code>: blue ticks.</li>
+</ol>
+<p><strong>Guarantee:</strong> at-least-once delivery plus de-duplication by <code>seq</code> on the device gives an exactly-once effect.
+<strong>Principle:</strong> the session registry is a hint; the inbox is the truth.</p>
+<h2>6. Ordering</h2>
+<ol>
+<li>Order comes from the server sequence number, not client clocks.</li>
+<li>Concurrent sends: the owner orders them; clients render by <code>seq</code>; optimistic bubble moves into place.</li>
+<li>Owner failover: new owner reads the max <code>seq</code>; the conditional insert rejects a stale owner (acts like a fencing token).</li>
+<li>Gaps (41 then 43): client fetches 42 by range.</li>
+<li>Causal-only ordering allows multi-region writes but group chats can render differently. Reject it.</li>
+</ol>
+<h2>7. Groups</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Size</th>
+<th>Strategy</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>≤ ~1K</td>
+<td>fan-out on write to inboxes</td>
+<td>bounded cost, one-query sync</td>
+</tr>
+<tr>
+<td>100K+ channels</td>
+<td>fan-out on read; online members get an activity signal</td>
+<td>100K inbox writes per message doesn't scale</td>
+</tr>
+<tr>
+<td>- Membership changes are system messages with a <code>seq</code>; new members see from their join <code>seq</code>.</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>- "Read by 37" comes from read cursors.</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>- Hot conversations: bucket by <code>(conv_id, time_bucket)</code>, rate-limit sends.</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2>8. Presence and typing</h2>
+<ol>
+<li>Broadcasting every change to every contact doesn't scale.</li>
+<li>Subscribe only for conversations on screen; fetch "last seen" on open.</li>
+<li>Debounce: offline after ~30 s.</li>
+<li>The gateway owns presence from connection state.</li>
+<li>Typing: ephemeral, never stored, dropped if offline. Presence is lossy by design.</li>
+</ol>
+<h2>9. Multi-device and end-to-end encryption</h2>
+<ol>
+<li>Each device has its own cursor.</li>
+<li>Signal protocol: each device has keys, so the sender encrypts per device; Sender Keys fix group cost.</li>
+<li>E2E costs server-side search, moderation and history (needs encrypted backups): pushes toward store-and-forward.</li>
+<li>Media: presigned upload; the message carries pointer, hash and key.</li>
+</ol>
+<h2>10. Reconnect storms</h2>
+<ol>
+<li>A gateway dies: 500K clients reconnect and sync at once.</li>
+<li>Jittered exponential backoff, spread across gateways, paginated sync, admission limits.</li>
+<li>Deploys are bigger: 1,000 gateways means 300M forced reconnects. Drain slowly.</li>
+<li>~20 KB per connection × 500K = ~10 GB per node; event loop, not thread per connection.</li>
+</ol>
+<h2>11. Multi-region</h2>
+<ol>
+<li>Users connect to the nearest region; gateways are local.</li>
+<li>Each conversation has a home region that assigns <code>seq</code>.</li>
+<li>Cross-region messages add one WAN hop (+80 to 150 ms). Switch if cross-region chats become the majority: move the home region.</li>
+<li>Home region loss: fail over the shard; acked-not-replicated messages are the RPO. State it.</li>
+</ol>
+<h2>12. Failure modes</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Failure</th>
+<th>Result</th>
+<th>Recovery</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gateway crash</td>
+<td>devices disconnect</td>
+<td>reconnect, sync from cursor</td>
+</tr>
+<tr>
+<td>Write ok, ack lost</td>
+<td>client retries</td>
+<td><code>dedupe</code> returns existing <code>seq</code></td>
+</tr>
+<tr>
+<td>Owner crash</td>
+<td>brief stall</td>
+<td>shard reassigned; conditional insert blocks duplicates</td>
+</tr>
+<tr>
+<td>Stale registry</td>
+<td>RPC fails</td>
+<td>push notification; inbox is truth</td>
+</tr>
+<tr>
+<td>APNs/FCM slow</td>
+<td>notifications lag</td>
+<td>separate queue</td>
+</tr>
+<tr>
+<td>Hot group</td>
+<td>partition overload</td>
+<td>buckets, rate limit</td>
+</tr>
+<tr>
+<td>Bad deploy</td>
+<td>reconnect storm</td>
+<td>drain, jitter, admission</td>
+</tr>
+</tbody>
+</table></div>
+<h2>13. Monitor</h2>
+<ol>
+<li>End-to-end delivery latency p50/p99. <strong>The SLO:</strong> 99.9% to online recipients under 500 ms.</li>
+<li>Undelivered backlog per region.</li>
+<li>Connections per gateway and reconnect rate.</li>
+<li>Sync response size.</li>
+<li>Duplicate-retry rate on <code>dedupe</code>.</li>
+</ol>
+<h2>14. Trade-off sentences</h2>
+<ol>
+<li>Fan-out on write to inboxes over per-conversation reads: one-query sync; costs N writes; cap groups at 1K; fan-out on read for broadcast channels.</li>
+<li>One owner per conversation for <code>seq</code>: same order for everyone; costs a hop to the home region.</li>
+<li>Read cursors instead of receipt rows: receipts are 2x message volume.</li>
+<li>Ack after durable write, before delivery: the point where loss is ruled out.</li>
+</ol>
+<h2>15. Probes with one-line answers</h2>
+<ol>
+<li><strong>Exactly-once?</strong> At-least-once, plus <code>client_msg_id</code> dedupe on the server and <code>seq</code> dedupe on the device.</li>
+<li><strong>Offline 2 weeks, 500 conversations?</strong> One paged inbox sync; history lazy per conversation.</li>
+<li><strong>10M/s heartbeats?</strong> Stop at the gateway.</li>
+<li><strong>Registry points to a dead gateway?</strong> RPC fails, push notification, sync on reconnect.</li>
+<li><strong>500K-member group?</strong> Fan-out on read; signal online members only.</li>
+<li><strong>Why not Kafka for ordering?</strong> Offsets aren't a dense per-conversation sequence; you'd still assign <code>seq</code>.</li>
+<li><strong>What does E2E break?</strong> Search, moderation, server history.</li>
+<li><strong>Deploying gateways?</strong> Slow drain, reconnect hints, jitter, admission limits.</li>
+</ol>

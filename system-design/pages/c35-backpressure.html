@@ -1,0 +1,74 @@
+<h1>35. Backpressure</h1>
+<blockquote>
+<p>When a downstream stage can't keep up, it signals upstream to slow down, instead of letting work pile up in unbounded buffers until memory, latency or timeouts explode.</p>
+</blockquote>
+<h2>The failure without it</h2>
+<pre><code>producer 10K/s -&gt; [queue grows forever] -&gt; consumer 8K/s
+latency rises -&gt; clients time out -&gt; retry -&gt; more load -&gt; collapse
+</code></pre>
+<p>A queue <strong>absorbs bursts</strong>; it does not fix sustained overload. If arrival rate &gt; service rate for long, the queue grows without bound.</p>
+<h2>Little's law (sizing intuition)</h2>
+<p>L = λ × W: items in the system = arrival rate × time in system. At 10K/s with a 2 s acceptable wait, at most 20K items should ever be queued. Bound the queue there.</p>
+<h2>Mechanisms</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Mechanism</th>
+<th>How</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Pull-based consumption</strong></td>
+<td>consumers fetch when ready</td>
+<td>Kafka consumers, Reactive Streams <code>request(n)</code></td>
+</tr>
+<tr>
+<td><strong>Bounded buffers / queues</strong></td>
+<td>full queue blocks or rejects the producer</td>
+<td>Go channels, Disruptor ring buffer</td>
+</tr>
+<tr>
+<td><strong>Credit / window based flow control</strong></td>
+<td>receiver grants credits</td>
+<td>TCP windows, HTTP/2 flow control, gRPC</td>
+</tr>
+<tr>
+<td><strong>Explicit rejection</strong></td>
+<td>429 / 503 with <code>Retry-After</code></td>
+<td>APIs, load shedding</td>
+</tr>
+<tr>
+<td><strong>Rate limiting at the edge</strong></td>
+<td>cap admitted work</td>
+<td>token buckets</td>
+</tr>
+<tr>
+<td><strong>Autoscaling</strong></td>
+<td>add consumers when lag grows</td>
+<td>KEDA on queue depth</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Queue backlog policies</h2>
+<ul>
+<li><strong>Drop oldest / LIFO under overload:</strong> recent requests are more likely still wanted (the user who waited 30 s has left).</li>
+<li><strong>TTL on messages:</strong> discard work whose deadline passed.</li>
+<li><strong>Separate queues per tenant/priority</strong> so one noisy tenant can't fill a shared queue.</li>
+</ul>
+<h2>Interview script</h2>
+<ul>
+<li>"Each stage has a bounded queue sized by Little's law; when it's full we return 429 with Retry-After rather than buffering, consumers pull at their own pace, and we autoscale on consumer lag."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c38-load-shedding-circuit-breaker-retries">38 Load shedding</a>, <a href="#c36-rate-limiting-algorithms">36 Rate limiting</a>, <a href="#c32-log-based-brokers-kafka">32 Kafka</a></p>
+<h2>References</h2>
+<ul>
+<li>Reactive Streams specification: https://www.reactive-streams.org/</li>
+<li>AWS Builders' Library, Avoiding insurmountable queue backlogs: https://aws.amazon.com/builders-library/avoiding-insurmountable-queue-backlogs/</li>
+<li>Google SRE Book, Handling Overload: https://sre.google/sre-book/handling-overload/</li>
+<li>Fred Hebert, Queues Don't Fix Overload: https://ferd.ca/queues-don-t-fix-overload.html</li>
+<li>LMAX Disruptor technical paper: https://lmax-exchange.github.io/disruptor/disruptor.html</li>
+<li>Little's law: https://en.wikipedia.org/wiki/Little%27s_law</li>
+</ul>

@@ -1,0 +1,82 @@
+<h1>43. The KV Cache in LLM Inference</h1>
+<blockquote>
+<p>During generation, a transformer caches each token's attention <strong>keys and values</strong> so later tokens don't recompute them. This cache, not compute, usually limits how many requests a GPU can serve at once.</p>
+</blockquote>
+<h2>Why it exists</h2>
+<p>Each new token attends to all previous tokens. Without a cache, generating token n recomputes K and V for tokens 1..n-1 (quadratic work). With the cache, each step computes K and V only for the new token and reads the rest from memory.</p>
+<h2>Size formula</h2>
+<pre><code>bytes per token = 2 (K and V) × layers × kv_heads × head_dim × bytes_per_value
+</code></pre>
+<p><strong>Llama-2/3 70B-class</strong> (80 layers, grouped-query attention with 8 KV heads, head_dim 128, FP16 = 2 bytes):</p>
+<pre><code>2 × 80 × 8 × 128 × 2 = 327,680 bytes ≈ 320 KB per token
+4,096-token sequence ≈ 1.34 GB
+</code></pre>
+<p>Without GQA (64 KV heads, one per query head) it would be 8x larger: ~2.6 MB per token.</p>
+<h2>Concurrency math (one 8 × 80 GB node)</h2>
+<ul>
+<li>HBM: 640 GB. Weights at FP16: 70B × 2 bytes ≈ 140 GB. Activations/overhead: say ~20 GB.</li>
+<li>Left for KV cache: ~480 GB / 1.34 GB per 4K sequence ≈ <strong>~360 concurrent 4K sequences</strong> (the cheat sheet's ~380 rounds the overhead down).</li>
+<li>Shorter average contexts -&gt; more concurrency; 32K contexts -&gt; ~45.</li>
+<li>FP8 KV cache halves this memory; FP8/INT4 weights free more room.</li>
+</ul>
+<h2>Levers that reduce KV memory</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Lever</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>GQA / MQA</strong> (fewer KV heads)</td>
+<td>4 to 8x smaller (architecture choice)</td>
+</tr>
+<tr>
+<td><strong>KV quantization</strong> (FP8/INT8)</td>
+<td>2x smaller, small quality cost</td>
+</tr>
+<tr>
+<td><strong>Paged attention</strong></td>
+<td>no fragmentation, near-full utilization (<a href="#c45-llm-serving-optimizations">45</a>)</td>
+</tr>
+<tr>
+<td><strong>Prefix caching</strong></td>
+<td>shared system prompts stored once</td>
+</tr>
+<tr>
+<td><strong>Sliding-window / sparse attention</strong></td>
+<td>caps cache length (model-dependent)</td>
+</tr>
+<tr>
+<td><strong>Offload</strong> to CPU/SSD</td>
+<td>for idle multi-turn sessions, at reload cost</td>
+</tr>
+<tr>
+<td><strong>Tensor parallelism</strong> across GPUs</td>
+<td>splits heads (and their cache) across devices</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Implications for system design</h2>
+<ul>
+<li><strong>Admission control by KV budget</strong>, not just request count: admit a request only if its prompt + max_tokens fits.</li>
+<li><strong>Preemption:</strong> when memory runs out mid-generation, evict (recompute later) or swap a lower-priority sequence.</li>
+<li><strong>Pricing and limits:</strong> long contexts cost proportionally more memory-seconds; <code>max_tokens</code> caps protect capacity.</li>
+<li><strong>Routing:</strong> send a conversation's next turn to the replica holding its cached prefix (cache-aware routing).</li>
+</ul>
+<h2>Interview script</h2>
+<ul>
+<li>"For a 70B GQA model the KV cache is ~320 KB per token, so a 4K conversation holds ~1.3 GB; an 8×80 GB node fits ~350 concurrent 4K sequences after weights. So I admit by KV budget, cache shared prefixes, and route returning conversations to the replica that holds their prefix."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c44-prefill-vs-decode">44 Prefill vs decode</a>, <a href="#c45-llm-serving-optimizations">45 Serving optimizations</a>, <a href="#c38-load-shedding-circuit-breaker-retries">38 Admission control</a></p>
+<h2>References</h2>
+<ul>
+<li>Vaswani et al., Attention Is All You Need: https://arxiv.org/abs/1706.03762</li>
+<li>Ainslie et al., GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints: https://arxiv.org/abs/2305.13245</li>
+<li>Touvron et al., Llama 2: Open Foundation and Fine-Tuned Chat Models (70B uses GQA): https://arxiv.org/abs/2307.09288</li>
+<li>Kwon et al., Efficient Memory Management for Large Language Model Serving with PagedAttention (vLLM): https://arxiv.org/abs/2309.06180</li>
+<li>NVIDIA Technical Blog, Mastering LLM Techniques: Inference Optimization: https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/</li>
+<li>Hugging Face Transformers docs, KV cache strategies: https://huggingface.co/docs/transformers/en/kv_cache</li>
+</ul>

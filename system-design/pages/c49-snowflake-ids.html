@@ -1,0 +1,104 @@
+<h1>49. Snowflake IDs and Other Distributed ID Schemes</h1>
+<blockquote>
+<p>Generate unique, roughly time-ordered 64-bit ids on any machine without coordination, by packing a timestamp, a machine id and a per-millisecond sequence into one integer.</p>
+</blockquote>
+<h2>Twitter Snowflake layout (64 bits)</h2>
+<pre><code>| 1 sign | 41 bits: ms since custom epoch | 10 bits: machine id | 12 bits: sequence |
+</code></pre>
+<ul>
+<li>41 bits of milliseconds ≈ <strong>69 years</strong> from the chosen epoch.</li>
+<li>10 bits = <strong>1,024</strong> generators.</li>
+<li>12 bits = <strong>4,096 ids per ms per generator</strong> (~4M/s per machine).</li>
+<li>Ids sort by creation time (k-sorted): good for clustering indexes, cursors, and "newest first" without a separate timestamp index.</li>
+</ul>
+<h2>Gotchas</h2>
+<ul>
+<li><strong>Clock going backwards</strong> (NTP step): refuse to generate (or wait) until the clock passes the last timestamp, otherwise duplicates are possible.</li>
+<li><strong>Machine id assignment:</strong> must be unique among live generators: from config, a coordination service lease (ZooKeeper/etcd), or pod ordinal.</li>
+<li>Leaks creation time and rough volume (privacy/competitive concern for public ids).</li>
+<li>Ordering is only approximate across machines (clock skew).</li>
+</ul>
+<h2>Alternatives</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Scheme</th>
+<th>Size</th>
+<th>Ordered</th>
+<th>Coordination</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DB auto-increment</td>
+<td>64-bit</td>
+<td>strict</td>
+<td>central DB</td>
+<td>simple; bottleneck/single point; guessable</td>
+</tr>
+<tr>
+<td>Range allocation ("hi/lo")</td>
+<td>64-bit</td>
+<td>per range</td>
+<td>occasional</td>
+<td>service hands out blocks of 1,000 ids</td>
+</tr>
+<tr>
+<td>UUIDv4</td>
+<td>128-bit</td>
+<td>no</td>
+<td>none</td>
+<td>random; poor index locality</td>
+</tr>
+<tr>
+<td><strong>UUIDv7</strong> (RFC 9562)</td>
+<td>128-bit</td>
+<td>time-ordered</td>
+<td>none</td>
+<td>standard, good default today</td>
+</tr>
+<tr>
+<td>ULID</td>
+<td>128-bit</td>
+<td>time-ordered</td>
+<td>none</td>
+<td>lexicographically sortable string</td>
+</tr>
+<tr>
+<td>Snowflake</td>
+<td>64-bit</td>
+<td>time-ordered</td>
+<td>machine id only</td>
+<td>fits in a bigint</td>
+</tr>
+<tr>
+<td>Instagram style</td>
+<td>64-bit</td>
+<td>time-ordered</td>
+<td>none</td>
+<td>timestamp + logical shard id + sequence generated inside Postgres</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Choosing</h2>
+<ul>
+<li>Need 64-bit + time order at high volume: <strong>Snowflake</strong>.</li>
+<li>Want a standard and 128 bits is fine: <strong>UUIDv7</strong>.</li>
+<li>URL shortener codes: counter or range allocation encoded in base62 (short) rather than Snowflake (11 chars in base62).</li>
+</ul>
+<h2>Interview script</h2>
+<ul>
+<li>"Message and post ids are Snowflake-style 64-bit: time-sortable so pages can use the id as a cursor, generated locally with no coordination, machine ids leased from etcd."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c46-cursor-pagination">46 Cursor pagination</a>, <a href="#c09-sharding">09 Sharding</a>, <a href="#c04-lease-and-fencing-token">04 Leases</a></p>
+<h2>References</h2>
+<ul>
+<li>Twitter Engineering Blog, Announcing Snowflake (2010): https://blog.x.com/engineering/en_us/a/2010/announcing-snowflake</li>
+<li>Twitter Snowflake source (archived): https://github.com/twitter-archive/snowflake</li>
+<li>Instagram Engineering, Sharding &amp; IDs at Instagram: https://instagram-engineering.com/sharding-ids-at-instagram-1cf5a71e5a5c</li>
+<li>RFC 9562, Universally Unique IDentifiers (UUIDs), including UUIDv7: https://www.rfc-editor.org/rfc/rfc9562</li>
+<li>ULID specification: https://github.com/ulid/spec</li>
+<li>Discord Developer Docs, Snowflakes: https://discord.com/developers/docs/reference#snowflakes</li>
+</ul>

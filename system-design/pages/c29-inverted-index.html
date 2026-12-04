@@ -1,0 +1,73 @@
+<h1>29. Inverted Index</h1>
+<blockquote>
+<p>A map from each <strong>term</strong> to the list of documents containing it (a posting list). The core data structure of full-text search.</p>
+</blockquote>
+<h2>Building it</h2>
+<pre><code>Docs:  1: &quot;cheap flights to paris&quot;     2: &quot;paris hotels&quot;     3: &quot;cheap hotels&quot;
+
+analyze: tokenize, lowercase, remove stop words, stem (&quot;hotels&quot; -&gt; &quot;hotel&quot;)
+
+cheap  -&gt; [1, 3]
+flight -&gt; [1]
+paris  -&gt; [1, 2]
+hotel  -&gt; [2, 3]
+</code></pre>
+<p>Posting lists are sorted by doc id and compressed (delta + variable-byte or bit-packing), often with positions (for phrase queries) and term frequencies.</p>
+<h2>Querying</h2>
+<ul>
+<li><code>cheap AND hotel</code> = intersect [1,3] and [2,3] = [3]. Sorted lists intersect in linear time; skip pointers make it faster.</li>
+<li><strong>Ranking:</strong> BM25 (term frequency, inverse document frequency, length normalisation) is the standard lexical score; then add signals (popularity, freshness, personalisation) and optionally a learned or neural reranker.</li>
+</ul>
+<h2>Lucene / Elasticsearch internals (why writes are near-real-time)</h2>
+<ul>
+<li>Index is a set of immutable <strong>segments</strong>; new documents go to an in-memory buffer, become searchable on <strong>refresh</strong> (default ~1 s), and are made durable with a translog + commit.</li>
+<li>Segments are merged in the background (LSM-like). Deletes are marked, removed on merge.</li>
+</ul>
+<h2>Distributing a search engine</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>How</th>
+<th>Trade-off</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Document-partitioned</strong> (common)</td>
+<td>each shard indexes a subset of documents; queries scatter to all shards, merge top-K</td>
+<td>simple, even load; every query hits every shard</td>
+</tr>
+<tr>
+<td><strong>Term-partitioned</strong></td>
+<td>each shard owns some terms</td>
+<td>fewer shards per query; hot terms, costly multi-term joins</td>
+</tr>
+<tr>
+<td>- Replicas per shard for read throughput and availability.</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>- Two-phase query: each shard returns top-K ids + scores, coordinator merges, then fetches documents.</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2>Hybrid search</h2>
+<p>Combine BM25 (exact terms, ids, rare words) with vector search (semantics) and fuse results (e.g., reciprocal rank fusion), then rerank. Standard for RAG (<a href="#c31-vector-index-ann">31</a>).</p>
+<h2>Interview script</h2>
+<ul>
+<li>"Search uses a document-partitioned inverted index, 1 s refresh for near-real-time, BM25 for candidates and a reranker on the top 100."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c30-trie">30 Trie</a>, <a href="#c31-vector-index-ann">31 Vector index</a>, <a href="#c28-btree-vs-lsm-tree">28 LSM</a></p>
+<h2>References</h2>
+<ul>
+<li>Manning, Raghavan, Schütze, Introduction to Information Retrieval (free online): https://nlp.stanford.edu/IR-book/</li>
+<li>Robertson and Zaragoza, The Probabilistic Relevance Framework: BM25 and Beyond: https://dl.acm.org/doi/10.1561/1500000019</li>
+<li>Apache Lucene: https://lucene.apache.org/core/</li>
+<li>Elasticsearch Reference, Near real-time search: https://www.elastic.co/guide/en/elasticsearch/reference/current/near-real-time.html</li>
+<li>Brin and Page, The Anatomy of a Large-Scale Hypertextual Web Search Engine: http://infolab.stanford.edu/~backrub/google.html</li>
+</ul>

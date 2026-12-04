@@ -1,0 +1,49 @@
+<h1>30. Trie (Prefix Tree) for Typeahead</h1>
+<blockquote>
+<p>A tree where each edge is a character and each path from the root spells a prefix. With the top completions precomputed at every node, autocomplete becomes one walk of length = prefix.</p>
+</blockquote>
+<h2>Basic trie</h2>
+<pre><code>root
+ └ c
+   └ a
+     ├ r  (car*)  -&gt; top: [car insurance, cars, carmax]
+     └ t  (cat*)  -&gt; top: [cat videos, cats]
+</code></pre>
+<p>Lookup of prefix "ca" is O(length of prefix). Without precomputation you'd then traverse the whole subtree to find the best completions: too slow for a large vocabulary.</p>
+<h2>Typeahead design</h2>
+<ol>
+<li><strong>Offline build</strong> (hourly/daily) from query logs: count queries over a window, with time decay.</li>
+<li>At each node store the <strong>top K (e.g., 10) completions</strong> with scores. Memory grows, latency becomes trivial.</li>
+<li>Serialize and ship to serving nodes; keep it <strong>in memory</strong>. Shard by prefix range (<code>a-f</code>, <code>g-m</code>...) or replicate the whole thing if it fits.</li>
+<li><strong>Trending layer:</strong> a small real-time structure (streaming counts over the last hour) merged at query time so breaking news appears without waiting for the rebuild.</li>
+<li><strong>Filters:</strong> offensive/blocked terms removed at build time and at serve time.</li>
+</ol>
+<h2>Client-side optimisations</h2>
+<ul>
+<li><strong>Debounce</strong> (send after ~100 to 200 ms pause), cancel in-flight requests.</li>
+<li>Cache responses per prefix in the browser; a longer prefix can be filtered locally from a shorter prefix's results.</li>
+<li>CDN-cache popular short prefixes.</li>
+</ul>
+<h2>Space-efficient variants</h2>
+<ul>
+<li><strong>Radix / Patricia tree:</strong> collapses single-child chains.</li>
+<li><strong>FST (finite state transducer):</strong> shares prefixes <strong>and</strong> suffixes; Lucene's completion suggester uses FSTs, very compact.</li>
+<li><strong>Ternary search tree:</strong> lower memory per node.</li>
+</ul>
+<h2>Numbers</h2>
+<ul>
+<li>Typical target p99 &lt; 100 ms end-to-end, server side a few ms.</li>
+<li>10M distinct popular queries × ~30 bytes + top-K lists: low tens of GB, fits on large-memory nodes; replicate for QPS.</li>
+</ul>
+<h2>Interview script</h2>
+<ul>
+<li>"Typeahead is an in-memory trie with top-10 completions per node, built hourly from logs with decay, plus a streaming trending layer; clients debounce and cache by prefix."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c29-inverted-index">29 Inverted index</a>, <a href="#c23-count-min-sketch-and-top-k">23 Top-K</a>, <a href="#c41-cdn-and-presigned-urls">41 CDN</a></p>
+<h2>References</h2>
+<ul>
+<li>Trie: https://en.wikipedia.org/wiki/Trie</li>
+<li>Elasticsearch Reference, Suggesters (completion suggester, FST-based): https://www.elastic.co/guide/en/elasticsearch/reference/current/search-suggesters.html</li>
+<li>Radix tree: https://en.wikipedia.org/wiki/Radix_tree</li>
+</ul>

@@ -1,0 +1,381 @@
+<h1>System Design Concepts, Explained</h1>
+<p>Each concept: <strong>what it is</strong>, <strong>how it works</strong>, <strong>when to use it</strong>, <strong>gotcha</strong>, and a <strong>line to say</strong> in the interview.</p>
+<hr />
+<h2>A. Correctness under failure</h2>
+<h3>1. Idempotency key</h3>
+<ul>
+<li><strong>What:</strong> a unique id the client attaches to a request so the server can recognise a retry.</li>
+<li><strong>How:</strong> server stores <code>key -&gt; result</code>. Same key again returns the stored result instead of redoing the work.</li>
+<li><strong>When:</strong> any write that can be retried: payments, sends, orders, job runs.</li>
+<li><strong>Gotcha:</strong> store the key in the <strong>same transaction</strong> as the effect, or a crash between them breaks it. Give keys a TTL.</li>
+<li><strong>Say:</strong> "Retries are safe because every write carries an idempotency key checked atomically with the write."</li>
+</ul>
+<h3>2. At-least-once vs exactly-once effect</h3>
+<ul>
+<li><strong>At-most-once:</strong> send once, never retry. Can lose messages.</li>
+<li><strong>At-least-once:</strong> retry until acked. Can duplicate.</li>
+<li><strong>Exactly-once delivery</strong> is not achievable over an unreliable network. What you build is an <strong>exactly-once effect</strong>: at-least-once delivery + idempotent processing (dedupe by id).</li>
+<li><strong>Say:</strong> "At-least-once plus dedupe by message id gives an exactly-once effect."</li>
+</ul>
+<h3>3. Outbox pattern</h3>
+<ul>
+<li><strong>Problem:</strong> you must update the DB <strong>and</strong> publish an event. Doing both separately means one can fail (dual-write problem).</li>
+<li><strong>How:</strong> in one DB transaction, write the business row <strong>and</strong> an <code>outbox</code> row. A relay process reads the outbox and publishes to the queue, marking rows sent. (Or use change data capture on the DB log.)</li>
+<li><strong>Result:</strong> event published at least once; consumers dedupe.</li>
+<li><strong>Say:</strong> "I avoid dual writes with an outbox, so the event and the state change commit together."</li>
+</ul>
+<h3>4. Lease and fencing token</h3>
+<ul>
+<li><strong>Lease:</strong> a lock with an expiry. "Node A owns job X until 12:00:30." If A dies, the lease expires and B takes over.</li>
+<li><strong>Problem:</strong> A was only paused (GC pause, network partition), wakes up, still thinks it owns X, and writes. Now two owners.</li>
+<li><strong>Fencing token:</strong> every time the lease is granted, a counter increases (A got token 33, B got 34). The storage layer <strong>rejects writes with a token lower than the highest it has seen</strong>. A's write with 33 is refused.</li>
+<li><strong>Say:</strong> "Leases alone aren't safe under pauses, so every write carries a fencing token the store checks."</li>
+</ul>
+<h3>5. Conditional write / compare-and-set (optimistic concurrency)</h3>
+<ul>
+<li><strong>What:</strong> "update this row only if version = 7" (or "insert only if not exists").</li>
+<li><strong>How:</strong> read row + version, compute, write with condition. If someone else wrote first, the condition fails and you retry or report conflict.</li>
+<li><strong>When:</strong> low-contention updates, seat booking, sequence assignment, inventory.</li>
+<li><strong>vs pessimistic locking:</strong> locks hold resources and block; optimistic is cheaper when conflicts are rare.</li>
+<li><strong>Say:</strong> "Booking commits with a conditional write on the seat's version, so two buyers can't both win."</li>
+</ul>
+<h3>6. Double-entry ledger</h3>
+<ul>
+<li><strong>What:</strong> every money movement is recorded as <strong>two or more entries that sum to zero</strong>: debit one account, credit another.</li>
+<li><strong>Example:</strong> user pays $10 for a ticket: <code>user_wallet -10</code>, <code>merchant_payable +10</code>. Fees: <code>merchant_payable -0.30</code>, <code>platform_revenue +0.30</code>.</li>
+<li><strong>Rules:</strong></li>
+<li><strong>Append-only.</strong> Never update or delete. Mistakes are fixed with a <strong>reversing entry</strong>.</li>
+<li>A balance is the <strong>sum of entries</strong> for an account (cache it, but entries are truth).</li>
+<li>Every transaction balances to zero, so money can't be created or lost by a bug without the books failing to balance.</li>
+<li><strong>Why:</strong> full audit trail, easy reconciliation, invariant checks ("sum of all accounts = 0").</li>
+<li><strong>Say:</strong> "Money lives in an append-only double-entry ledger; balances are derived, corrections are reversing entries."</li>
+</ul>
+<h3>7. Reconciliation and <code>effect: unknown</code></h3>
+<ul>
+<li><strong>Problem:</strong> you call a payment provider and it times out. Did the charge happen?</li>
+<li><strong>Rule:</strong> a timeout is <strong>unknown</strong>, not failure. Never blindly retry a non-idempotent side effect.</li>
+<li><strong>How:</strong> mark the operation <code>unknown</code>, query the provider by your idempotency key, or wait for its webhook/settlement file. A <strong>reconciliation job</strong> compares your ledger to the provider's records daily and flags mismatches.</li>
+<li><strong>Say:</strong> "A timeout on a side effect is an unknown state that we resolve by reconciliation, never by charging again."</li>
+</ul>
+<h3>8. Two-phase commit vs Saga</h3>
+<ul>
+<li><strong>2PC:</strong> coordinator asks all participants "prepare?", then "commit". Atomic across systems, but <strong>blocks if the coordinator dies</strong> and couples availability. Rare across services.</li>
+<li><strong>Saga:</strong> a sequence of local transactions, each with a <strong>compensating action</strong> (book flight, book hotel; if hotel fails, cancel flight). Eventually consistent, no global lock.</li>
+<li><strong>Say:</strong> "Across services I'd use a saga with compensations rather than 2PC, accepting temporary inconsistency."</li>
+</ul>
+<hr />
+<h2>B. Distributing data</h2>
+<h3>9. Sharding (partitioning)</h3>
+<ul>
+<li><strong>Hash sharding:</strong> <code>hash(key) mod N</code>. Even spread, but range queries scatter and changing N moves almost everything.</li>
+<li><strong>Range sharding:</strong> keys sorted into ranges (A-F, G-M). Good for range scans, risk of hot ranges (e.g., time-based keys all hit the newest shard).</li>
+<li><strong>Pick the shard key by the main access pattern.</strong> Everything you query together should share it (e.g., <code>conv_id</code> for messages).</li>
+</ul>
+<h3>10. Consistent hashing + virtual nodes</h3>
+<ul>
+<li><strong>What:</strong> place nodes and keys on a ring (hash space 0 to 2^32). A key belongs to the <strong>next node clockwise</strong>.</li>
+<li><strong>Why:</strong> adding/removing a node only moves keys between it and its neighbour (~1/N of keys), not all of them.</li>
+<li><strong>Virtual nodes:</strong> each physical node takes ~100-200 points on the ring. Evens out load and lets a removed node's load spread across many nodes, not one neighbour. Bigger machines get more vnodes.</li>
+<li><strong>Say:</strong> "Consistent hashing with vnodes so rebalancing moves about 1/N of the data."</li>
+</ul>
+<h3>11. Replication models</h3>
+<ul>
+<li><strong>Leader-follower:</strong> one leader takes writes, followers copy. Simple, consistent writes; failover needed; follower reads can be stale (replication lag).</li>
+<li><strong>Multi-leader:</strong> a leader per region. Local writes, but <strong>conflicts</strong> must be resolved.</li>
+<li><strong>Leaderless (Dynamo):</strong> client writes to several replicas directly, uses quorums.</li>
+<li><strong>Sync vs async:</strong> sync = no data loss on failover, higher write latency. Async = fast, but <strong>RPO &gt; 0</strong> (recent writes can be lost).</li>
+</ul>
+<h3>12. Quorum (R + W &gt; N)</h3>
+<ul>
+<li><strong>N</strong> = replicas per key, <strong>W</strong> = replicas that must ack a write, <strong>R</strong> = replicas read.</li>
+<li>If <strong>R + W &gt; N</strong>, read and write sets overlap in at least one replica, so a read sees the latest acked write.</li>
+<li>Typical: N=3, W=2, R=2. Fast writes: W=1, R=3. Fast reads: W=3, R=1.</li>
+<li><strong>Gotcha:</strong> still not linearizable under all failures (sloppy quorums, concurrent writes); you need versioning to pick the newest.</li>
+</ul>
+<h3>13. Hinted handoff</h3>
+<ul>
+<li>A replica is down during a write. A neighbour accepts the write with a "hint" (this belongs to node C) and forwards it when C comes back. Keeps writes available during short outages.</li>
+</ul>
+<h3>14. Merkle tree anti-entropy</h3>
+<ul>
+<li><strong>What:</strong> a tree of hashes. Leaves hash key ranges, parents hash children.</li>
+<li><strong>How:</strong> two replicas compare root hashes. Equal = in sync. Different = walk down only the subtrees that differ. Finds differences while transferring very little data.</li>
+<li><strong>Used for:</strong> background repair between replicas (Dynamo, Cassandra), also Git and blockchains.</li>
+</ul>
+<h3>15. Conflict resolution: LWW vs vector clocks</h3>
+<ul>
+<li><strong>Last-write-wins (LWW):</strong> keep the write with the highest timestamp. Simple, but <strong>silently drops</strong> concurrent writes and depends on clocks.</li>
+<li><strong>Vector clock:</strong> each replica keeps a counter per node <code>{A:3, B:1}</code>. Lets you tell "B happened after A" from "these were concurrent". Concurrent versions are kept as siblings and merged by the app (shopping cart union).</li>
+<li><strong>Say:</strong> "LWW is fine for presence; for a cart I'd keep concurrent versions and merge."</li>
+</ul>
+<h3>16. Consensus (Raft / Paxos)</h3>
+<ul>
+<li><strong>What:</strong> a group of nodes (usually 3 or 5) agrees on an ordered log of decisions despite failures. Needs a <strong>majority</strong> alive (3 nodes tolerate 1 failure, 5 tolerate 2).</li>
+<li><strong>Raft basics:</strong> one elected leader appends entries, followers replicate; committed once a majority has it; new election on leader timeout.</li>
+<li><strong>Used for:</strong> metadata, leader election, locks, config (etcd, ZooKeeper, Spanner per-shard).</li>
+<li><strong>Cost:</strong> a majority round trip per write; across regions that's slow.</li>
+<li><strong>Say:</strong> "Small critical metadata goes in a Raft-backed store; bulk data doesn't need consensus."</li>
+</ul>
+<h3>17. CAP and PACELC</h3>
+<ul>
+<li><strong>CAP:</strong> during a <strong>network partition</strong>, choose <strong>Consistency</strong> (refuse some requests) or <strong>Availability</strong> (answer, maybe stale).</li>
+<li><strong>PACELC:</strong> if Partition, choose A or C; <strong>Else</strong> (normal operation), choose <strong>Latency or Consistency</strong>. The everyday trade-off is latency.</li>
+<li><strong>Examples:</strong> banks/booking choose C. Feeds, likes, presence choose A.</li>
+</ul>
+<h3>18. Consistency levels (quick)</h3>
+<ul>
+<li><strong>Linearizable:</strong> behaves like one copy; every read sees the latest write.</li>
+<li><strong>Read-your-writes:</strong> you always see your own writes (route a user's reads to the leader for a few seconds after writing).</li>
+<li><strong>Monotonic reads:</strong> you never see time go backwards (stick a user to one replica).</li>
+<li><strong>Causal:</strong> effects appear after causes (reply after the message it replies to).</li>
+<li><strong>Eventual:</strong> replicas converge if writes stop.</li>
+</ul>
+<h3>19. Erasure coding</h3>
+<ul>
+<li><strong>What:</strong> split data into k pieces, compute m parity pieces; any k of the k+m pieces rebuild the data. E.g., 10+4: survive losing any 4, storage overhead <strong>1.4x</strong> instead of 3x.</li>
+<li><strong>Trade-off:</strong> cheaper storage, but rebuilding needs reading k pieces (CPU + network). Use for cold/warm blobs; 3x replication for hot data.</li>
+</ul>
+<hr />
+<h2>C. Collaboration</h2>
+<h3>20. Operational Transformation (OT)</h3>
+<ul>
+<li><strong>Problem:</strong> Alice and Bob edit "abc" at the same time. Alice inserts "X" at position 0, Bob deletes position 2. Applied naively in different orders, they diverge.</li>
+<li><strong>How:</strong> a <strong>central server orders all operations</strong>. When an op arrives that was made against an older version, the server <strong>transforms</strong> it against the ops that came first (Bob's "delete at 2" becomes "delete at 3" because Alice's insert shifted the text).</li>
+<li><strong>Pros:</strong> compact ops, proven (Google Docs).</li>
+<li><strong>Cons:</strong> needs a central server per document; transform functions are tricky to get right.</li>
+</ul>
+<h3>21. CRDT (Conflict-free Replicated Data Type)</h3>
+<ul>
+<li><strong>What:</strong> data structures designed so replicas can apply updates <strong>in any order</strong> and still converge, with no central server.</li>
+<li><strong>How:</strong> operations are commutative or merged with a defined rule. Examples:</li>
+<li><strong>G-Counter:</strong> each node keeps its own count; total = sum; merge = max per node.</li>
+<li><strong>OR-Set:</strong> adds are tagged with unique ids, so add and remove of the same item resolve predictably.</li>
+<li><strong>Text CRDTs (RGA, Yjs, Automerge):</strong> each character gets a unique, ordered id, so inserts never fight over positions.</li>
+<li><strong>Pros:</strong> offline editing, peer-to-peer, multi-region writes.</li>
+<li><strong>Cons:</strong> metadata overhead (ids per character, tombstones for deletes), needs compaction.</li>
+<li><strong>Say:</strong> "OT if we have a server per doc and want it lean; CRDT if offline or multi-master editing matters."</li>
+</ul>
+<hr />
+<h2>D. Probabilistic data structures</h2>
+<h3>22. Bloom filter</h3>
+<ul>
+<li><strong>What:</strong> a bit array + k hash functions that answers "<strong>definitely not in set</strong>" or "<strong>probably in set</strong>".</li>
+<li><strong>How:</strong> add = set k bits. Check = if any of the k bits is 0, it's definitely absent.</li>
+<li><strong>Size:</strong> ~<strong>10 bits per item for 1% false positives</strong>. 1B URLs ≈ 1.2 GB.</li>
+<li><strong>Gotcha:</strong> no false negatives, but false positives; can't delete (use a counting Bloom filter).</li>
+<li><strong>Used for:</strong> crawler "seen URL", skip disk reads in LSM trees, username taken pre-check.</li>
+</ul>
+<h3>23. Count-min sketch</h3>
+<ul>
+<li><strong>What:</strong> approximate <strong>frequency counts</strong> for a huge stream in fixed memory.</li>
+<li><strong>How:</strong> a table of d rows × w columns, each row with its own hash. Increment: for each row, add 1 at <code>hash_row(item)</code>. Query: take the <strong>minimum</strong> across rows (collisions only ever inflate counts, so min is the best estimate).</li>
+<li><strong>Error:</strong> never undercounts; overcounts by at most ε × total with probability 1 - δ. Width w ≈ e/ε, depth d ≈ ln(1/δ). A few MB handles billions of events.</li>
+<li><strong>Top-K:</strong> keep a <strong>min-heap of size K</strong> next to it; after each increment, if the item's estimate beats the heap's smallest, swap it in.</li>
+<li><strong>Say:</strong> "Exact top-K over a firehose is too expensive, so count-min sketch plus a heap per window, with an exact batch job if needed."</li>
+</ul>
+<h3>24. HyperLogLog</h3>
+<ul>
+<li><strong>What:</strong> approximate <strong>count of distinct items</strong> (unique visitors).</li>
+<li><strong>How:</strong> hash each item, look at the number of leading zeros; long runs of zeros imply many distinct items. Many buckets averaged reduces error.</li>
+<li><strong>Size:</strong> ~<strong>12 KB for ~1% error</strong> at billions of items. Mergeable across shards (union is free).</li>
+<li><strong>Say:</strong> "Daily uniques via HyperLogLog per shard, merged."</li>
+</ul>
+<hr />
+<h2>E. Location indexing</h2>
+<h3>25. Geohash</h3>
+<ul>
+<li><strong>What:</strong> encode lat/long as a string by repeatedly halving the world (longitude bit, latitude bit, ...), base32 encoded.</li>
+<li><strong>Property:</strong> <strong>shared prefix = nearby</strong> (mostly). 6 characters ≈ 1.2 km × 0.6 km cell.</li>
+<li><strong>Query:</strong> compute user's geohash, search that cell <strong>plus 8 neighbours</strong> (points near a cell edge can have different prefixes).</li>
+<li><strong>Pros:</strong> plain string index in any DB. <strong>Cons:</strong> fixed cell sizes, edge effects.</li>
+</ul>
+<h3>26. Quadtree</h3>
+<ul>
+<li><strong>What:</strong> a tree where each node covers a square region and <strong>splits into 4 children when it holds more than K points</strong> (e.g., 100).</li>
+<li><strong>Property:</strong> <strong>adapts to density</strong>: Manhattan gets tiny cells, the ocean stays one big cell.</li>
+<li><strong>Query:</strong> walk down to the leaf containing the user, expand to neighbouring leaves until enough results.</li>
+<li><strong>Gotcha:</strong> in-memory structure, rebuild or rebalance as points move; great for mostly-static places (Yelp), harder for fast-moving drivers.</li>
+</ul>
+<h3>27. S2 / H3 (cell systems)</h3>
+<ul>
+<li><strong>S2 (Google):</strong> projects the sphere onto a cube, uses a <strong>Hilbert curve</strong> to number cells so nearby cells have nearby ids. Hierarchical levels; any region can be covered by a small set of cell-id ranges.</li>
+<li><strong>H3 (Uber):</strong> hexagonal cells; all 6 neighbours are equidistant, good for driver supply/demand grids.</li>
+<li><strong>Say:</strong> "I'd index by S2 cell id so a radius query becomes a few range scans."</li>
+</ul>
+<hr />
+<h2>F. Storage engines and indexes</h2>
+<h3>28. B-tree vs LSM tree</h3>
+<ul>
+<li><strong>B-tree:</strong> sorted pages updated in place. Fast reads, slower random writes. (Postgres, MySQL.)</li>
+<li><strong>LSM tree:</strong> writes go to an in-memory table + log, flushed as sorted immutable files, merged in background (compaction). <strong>Very fast writes</strong>, reads may check several files (Bloom filters help). (Cassandra, RocksDB, HBase.)</li>
+<li><strong>Say:</strong> "Write-heavy append workload, so an LSM-based wide-column store."</li>
+</ul>
+<h3>29. Inverted index</h3>
+<ul>
+<li><strong>What:</strong> map from <strong>word -&gt; list of document ids</strong> containing it (posting list). The core of search engines.</li>
+<li><strong>Query:</strong> intersect posting lists for each term, rank by BM25/relevance. Sharded by document (scatter-gather) or by term.</li>
+</ul>
+<h3>30. Trie (prefix tree)</h3>
+<ul>
+<li><strong>What:</strong> tree where each edge is a character; a path from root spells a prefix.</li>
+<li><strong>Typeahead trick:</strong> store the <strong>top K completions at every node</strong>, precomputed offline, so a lookup is O(prefix length), no subtree search.</li>
+</ul>
+<h3>31. Vector index (ANN)</h3>
+<ul>
+<li><strong>What:</strong> approximate nearest neighbour search over embeddings. <strong>HNSW</strong> (graph, fast, memory-heavy) or <strong>IVF</strong> (cluster then search nearest clusters, can be compressed with product quantization).</li>
+<li><strong>Used for:</strong> RAG retrieval, recommendations. Combine with keyword search (hybrid) and a reranker.</li>
+</ul>
+<hr />
+<h2>G. Streaming</h2>
+<h3>32. Log-based message broker (Kafka model)</h3>
+<ul>
+<li><strong>Topic</strong> split into <strong>partitions</strong>; each partition is an ordered, append-only log with <strong>offsets</strong>. Order is guaranteed <strong>only within a partition</strong>, so partition by the key that needs order.</li>
+<li><strong>Consumer group:</strong> each partition is read by one consumer in the group; scale = more partitions.</li>
+<li>Retained for days, so consumers can <strong>replay</strong>.</li>
+<li><strong>vs queue (SQS/RabbitMQ):</strong> queue deletes on ack and has no replay or ordering by default; good for task distribution.</li>
+</ul>
+<h3>33. Windows and watermarks</h3>
+<ul>
+<li><strong>Tumbling window:</strong> fixed, non-overlapping (every 1 min).</li>
+<li><strong>Sliding window:</strong> overlapping (last 5 min, every 1 min).</li>
+<li><strong>Session window:</strong> grouped by activity gaps.</li>
+<li><strong>Event time vs processing time:</strong> count by when the click happened, not when it arrived.</li>
+<li><strong>Watermark:</strong> "I believe all events up to time T have arrived." Window closes at the watermark; later events go to a late-data path or a batch correction.</li>
+</ul>
+<h3>34. Lambda vs Kappa</h3>
+<ul>
+<li><strong>Lambda:</strong> fast approximate streaming path + slow exact batch path; merge results. Two codebases.</li>
+<li><strong>Kappa:</strong> stream only; fix mistakes by replaying the log through new code.</li>
+</ul>
+<h3>35. Backpressure</h3>
+<ul>
+<li>When a consumer can't keep up, signal the producer to slow down (bounded queues, pull-based consumption, 429s) instead of buffering until memory runs out.</li>
+</ul>
+<hr />
+<h2>H. Rate limiting and load protection</h2>
+<h3>36. Rate limiting algorithms</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Algorithm</th>
+<th>How</th>
+<th>Pros</th>
+<th>Cons</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Token bucket</strong></td>
+<td>bucket fills at rate r up to size b; each request takes a token</td>
+<td>allows bursts up to b, simple, 2 numbers per key</td>
+<td>burst may hit backend</td>
+</tr>
+<tr>
+<td><strong>Leaky bucket</strong></td>
+<td>requests queue and drain at fixed rate</td>
+<td>smooth output</td>
+<td>adds latency, drops on full queue</td>
+</tr>
+<tr>
+<td><strong>Fixed window</strong></td>
+<td>counter per minute</td>
+<td>trivial</td>
+<td>2x burst at window boundary</td>
+</tr>
+<tr>
+<td><strong>Sliding window log</strong></td>
+<td>store each timestamp</td>
+<td>exact</td>
+<td>memory per request</td>
+</tr>
+<tr>
+<td><strong>Sliding window counter</strong></td>
+<td>weighted mix of current + previous window counts</td>
+<td>near-exact, 2 counters</td>
+<td>approximation</td>
+</tr>
+</tbody>
+</table></div>
+<h3>37. Allowance (local budget) pattern</h3>
+<ul>
+<li>Central counter hands each node a <strong>slice</strong> ("you may spend 1,000 tokens"). Node enforces locally, asks for more when low.</li>
+<li><strong>Result:</strong> no network call per request; worst-case overspend ≤ nodes × slice size. You tune slice size: smaller = more accurate, more central traffic.</li>
+</ul>
+<h3>38. Load shedding, admission control, circuit breaker</h3>
+<ul>
+<li><strong>Admission control:</strong> reject at the door when capacity is full (better than accepting and timing out).</li>
+<li><strong>Load shedding:</strong> drop lowest-priority traffic first (free tier, background jobs).</li>
+<li><strong>Circuit breaker:</strong> after repeated failures to a dependency, stop calling it for a while and fail fast; probe periodically to recover.</li>
+<li><strong>Retries:</strong> exponential backoff <strong>with jitter</strong>, capped, and a retry budget, or retries become a self-inflicted DDoS.</li>
+</ul>
+<hr />
+<h2>I. Caching and delivery</h2>
+<h3>39. Cache strategies</h3>
+<ul>
+<li><strong>Cache-aside:</strong> app reads cache; on miss reads DB and fills cache. Most common.</li>
+<li><strong>Write-through:</strong> write cache and DB together. Fresh cache, slower writes.</li>
+<li><strong>Write-back:</strong> write cache, flush to DB later. Fast, risk of loss.</li>
+<li><strong>Invalidation:</strong> delete-on-write + TTL as a safety net.</li>
+</ul>
+<h3>40. Cache stampede and hot keys</h3>
+<ul>
+<li><strong>Stampede:</strong> popular key expires, thousands of requests hit the DB at once. Fixes: <strong>request coalescing</strong> (one fetch, others wait), TTL <strong>jitter</strong>, early background refresh.</li>
+<li><strong>Hot key:</strong> one key gets too much traffic for one shard. Fixes: replicate the key to several shards (<code>key#1..key#N</code>) and read randomly, or cache locally in the app.</li>
+</ul>
+<h3>41. CDN and presigned URLs</h3>
+<ul>
+<li><strong>CDN:</strong> caches static content at edge locations near users; origin only sees misses.</li>
+<li><strong>Presigned URL:</strong> server signs a short-lived URL so the client uploads/downloads directly to blob storage. Big files never pass through your app servers.</li>
+</ul>
+<hr />
+<h2>J. Real-time connections</h2>
+<h3>42. Polling vs long-poll vs SSE vs WebSocket</h3>
+<ul>
+<li><strong>Polling:</strong> ask every N seconds. Simple, wasteful, laggy.</li>
+<li><strong>Long-poll:</strong> request hangs until data or timeout. Works everywhere.</li>
+<li><strong>SSE:</strong> server-to-client stream over HTTP. Good for one-way feeds, LLM token streaming.</li>
+<li><strong>WebSocket:</strong> full-duplex persistent connection. Chat, games, collaboration.</li>
+<li><strong>Heartbeat:</strong> periodic ping to detect dead connections; handle at the gateway.</li>
+</ul>
+<hr />
+<h2>K. LLM serving</h2>
+<h3>43. KV cache</h3>
+<ul>
+<li>During generation, each token's attention keys and values are cached so they aren't recomputed. Memory per token ≈ 2 × layers × KV heads × head dim × bytes. <strong>70B with GQA ≈ 320 KB per token</strong>, so a 4K context ≈ 1.3 GB. <strong>This, not compute, limits concurrency.</strong></li>
+</ul>
+<h3>44. Prefill vs decode</h3>
+<ul>
+<li><strong>Prefill:</strong> process the whole prompt at once. Compute-bound. Drives <strong>time to first token</strong>.</li>
+<li><strong>Decode:</strong> one token at a time per sequence. Memory-bandwidth-bound. Drives <strong>tokens per second</strong>.</li>
+<li>Some systems run them on separate GPU pools (disaggregated serving).</li>
+</ul>
+<h3>45. Continuous batching, paged attention, prefix caching, speculative decoding</h3>
+<ul>
+<li><strong>Continuous batching:</strong> add new requests to the running batch at every decode step instead of waiting for the batch to finish. Big throughput win.</li>
+<li><strong>Paged attention (vLLM):</strong> KV cache stored in fixed-size blocks like OS memory pages, so no fragmentation and memory can be shared.</li>
+<li><strong>Prefix caching:</strong> reuse KV cache for shared prompt prefixes (system prompts, few-shot examples).</li>
+<li><strong>Speculative decoding:</strong> a small model drafts several tokens, the big model verifies them in one pass. Faster decode, same output distribution.</li>
+</ul>
+<hr />
+<h2>L. API and misc</h2>
+<h3>46. Cursor pagination</h3>
+<ul>
+<li>Return an opaque cursor (last seen id/score) instead of <code>offset</code>. Offset gets slow (DB scans skipped rows) and skips/duplicates items when data changes.</li>
+</ul>
+<h3>47. SLI, SLO, error budget</h3>
+<ul>
+<li><strong>SLI:</strong> measured thing (p99 latency, success rate). <strong>SLO:</strong> target (99.9% under 300 ms). <strong>Error budget:</strong> the allowed 0.1%; spend it on releases, freeze when exhausted.</li>
+</ul>
+<h3>48. RPO and RTO</h3>
+<ul>
+<li><strong>RPO:</strong> how much data you can lose (time). Async replication means RPO &gt; 0.</li>
+<li><strong>RTO:</strong> how long until service is back.</li>
+</ul>
+<h3>49. Snowflake IDs</h3>
+<ul>
+<li>64-bit id = timestamp + machine id + sequence. Unique without coordination, <strong>roughly time-sorted</strong>. Use when you need ordered ids at scale without a central counter.</li>
+</ul>
+<h3>50. Hot partition mitigations (recap)</h3>
+<ul>
+<li>Add a suffix/bucket to the key (<code>conv_id#time_bucket</code>), pre-aggregate at the producer, cache the hot item, rate-limit the hot entity.</li>
+</ul>

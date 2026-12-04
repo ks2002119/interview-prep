@@ -1,0 +1,41 @@
+<h1>24. HyperLogLog</h1>
+<blockquote>
+<p>Estimates the number of <strong>distinct</strong> items in a stream (cardinality) using a few kilobytes, with about 1% error, and merges across shards for free.</p>
+</blockquote>
+<h2>Intuition</h2>
+<p>Hash each item to a uniform random bit string. Seeing a hash that starts with many leading zeros is rare: a run of r leading zeros suggests roughly 2^r distinct items have been seen. One observation is noisy, so:
+1. Use the first p bits of the hash to pick one of m = 2^p <strong>registers</strong>.
+2. Each register stores the maximum leading-zero run (+1) seen among the hashes routed to it.
+3. Combine registers with a <strong>harmonic mean</strong> and a bias correction.</p>
+<h2>Accuracy and size</h2>
+<ul>
+<li>Standard error ≈ <strong>1.04 / √m</strong>.
+| Registers m | Error | Memory (6-bit registers) |
+|---|---|---|
+| 2^10 = 1,024 | ~3.2% | ~768 B |
+| 2^14 = 16,384 | <strong>~0.81%</strong> | <strong>~12 KB</strong> (Redis uses this) |</li>
+</ul>
+<p>Memory doesn't grow with the number of items (counts into the billions).</p>
+<h2>Mergeability</h2>
+<p>Union of two HLLs = element-wise <strong>max</strong> of registers. So:
+- Per-shard or per-hour HLLs merge into daily/global uniques.
+- Rollups: daily uniques from hourly sketches without re-reading raw data.
+- <strong>Intersections are not native</strong> (inclusion-exclusion is very noisy); use other sketches (Theta/KMV) when you need them.</p>
+<h2>Improvements</h2>
+<ul>
+<li><strong>HyperLogLog++</strong> (Google): 64-bit hashes, better bias correction for small and large ranges, sparse representation for small counts.</li>
+<li>Redis <code>PFADD</code>/<code>PFCOUNT</code>/<code>PFMERGE</code>; BigQuery <code>APPROX_COUNT_DISTINCT</code> and <code>HLL_COUNT.*</code>; most analytics databases have it.</li>
+</ul>
+<h2>Interview script</h2>
+<ul>
+<li>"Daily unique viewers per video: an HLL per video per hour, 12 KB each at under 1% error, merged for daily and monthly uniques; exact counts would need a set of user ids per video."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c23-count-min-sketch-and-top-k">23 Count-min sketch</a>, <a href="#c22-bloom-filter">22 Bloom filter</a></p>
+<h2>References</h2>
+<ul>
+<li>Flajolet, Fusy, Gandouet, Meunier, HyperLogLog: the analysis of a near-optimal cardinality estimation algorithm (AofA 2007): https://algo.inria.fr/flajolet/Publications/FlFuGaMe07.pdf</li>
+<li>Heule, Nunkesser, Hall, HyperLogLog in Practice: Algorithmic Engineering of a State of The Art Cardinality Estimation Algorithm (EDBT 2013): https://static.googleusercontent.com/media/research.google.com/en//pubs/archive/40671.pdf</li>
+<li>Redis docs, HyperLogLog: https://redis.io/docs/latest/develop/data-types/probabilistic/hyperloglogs/</li>
+<li>Salvatore Sanfilippo, Redis new data structure: the HyperLogLog: http://antirez.com/news/75</li>
+</ul>

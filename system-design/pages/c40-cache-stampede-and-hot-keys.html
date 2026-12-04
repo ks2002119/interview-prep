@@ -1,0 +1,99 @@
+<h1>40. Cache Stampede (Thundering Herd) and Hot Keys</h1>
+<blockquote>
+<p>A stampede is many requests missing the same cache key at once and all hitting the database. A hot key is a single key receiving more traffic than one cache shard can serve.</p>
+</blockquote>
+<h2>Stampede</h2>
+<pre><code>popular key expires at 12:00:00
+10,000 requests in the next 100 ms all miss -&gt; 10,000 identical DB queries -&gt; DB falls over
+</code></pre>
+<p>Also happens on cold start (new cache cluster, deploy, failover).</p>
+<h3>Fixes</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Fix</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Request coalescing (single-flight)</strong></td>
+<td>first miss fetches; concurrent misses for the same key wait on that one result (in-process promise map, or a distributed lock/lease)</td>
+</tr>
+<tr>
+<td><strong>Leases (Facebook memcache)</strong></td>
+<td>cache gives the first misser a lease token; others get "wait and retry" or a slightly stale value</td>
+</tr>
+<tr>
+<td><strong>Stale-while-revalidate</strong></td>
+<td>serve the expired value while one request refreshes in the background</td>
+</tr>
+<tr>
+<td><strong>Probabilistic early expiration (XFetch)</strong></td>
+<td>each reader refreshes early with a probability rising as expiry approaches, so one request refreshes before the crowd</td>
+</tr>
+<tr>
+<td><strong>TTL jitter</strong></td>
+<td>avoid many keys expiring at the same instant</td>
+</tr>
+<tr>
+<td><strong>Warm-up</strong></td>
+<td>pre-populate before shifting traffic; ramp traffic gradually</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Hot keys</h2>
+<p>A celebrity profile, a viral tweet, a flash-sale item: one key, one shard, millions of reads/s.</p>
+<h3>Fixes</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Fix</th>
+<th>How</th>
+<th>Trade-off</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Local in-process cache</strong></td>
+<td>each app server keeps the hot key for 1 to 5 s</td>
+<td>brief staleness; massive offload</td>
+</tr>
+<tr>
+<td><strong>Key replication / suffixing</strong></td>
+<td>store <code>key#1..key#N</code> on different shards, read a random one</td>
+<td>writes must update all copies</td>
+</tr>
+<tr>
+<td><strong>Read replicas</strong> for the shard</td>
+<td>spread reads</td>
+<td>replication lag</td>
+</tr>
+<tr>
+<td><strong>Hot-key detection</strong></td>
+<td>sample traffic, promote detected keys to local caches automatically</td>
+<td>needs a detector</td>
+</tr>
+<tr>
+<td><strong>CDN</strong> for public content</td>
+<td>edge serves it</td>
+<td>only for cacheable public data</td>
+</tr>
+</tbody>
+</table></div>
+<p>Hot <strong>write</strong> keys (a global counter, a like count): shard the counter into N sub-counters and sum on read, or buffer increments and flush periodically.</p>
+<h2>Interview script</h2>
+<ul>
+<li>"Hot reads like a celebrity post are absorbed by a 2-second in-process cache on every app server plus single-flight on misses, so the backing store sees one request per server per 2 seconds. Like counts are sharded counters summed on read."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c39-cache-strategies">39 Cache strategies</a>, <a href="#c50-hot-partitions">50 Hot partitions</a>, <a href="#c10-consistent-hashing">10 Consistent hashing</a></p>
+<h2>References</h2>
+<ul>
+<li>Nishtala et al., Scaling Memcache at Facebook (NSDI 2013), section 3.2.1 Leases: https://www.usenix.org/system/files/conference/nsdi13/nsdi13-final170_update.pdf</li>
+<li>Vattani, Chierichetti, Lowenstein, Optimal Probabilistic Cache Stampede Prevention (VLDB 2015): https://cseweb.ucsd.edu/~avattani/papers/cache_stampede.pdf</li>
+<li>Instagram Engineering, Thundering Herds and Promises: https://instagram-engineering.com/thundering-herds-promises-82191c8af57d</li>
+<li>Discord, How Discord Stores Trillions of Messages (request coalescing data services): https://discord.com/blog/how-discord-stores-trillions-of-messages</li>
+<li>AWS Builders' Library, Caching challenges and strategies: https://aws.amazon.com/builders-library/caching-challenges-and-strategies/</li>
+<li>RFC 5861, HTTP Cache-Control Extensions for Stale Content (stale-while-revalidate): https://www.rfc-editor.org/rfc/rfc5861</li>
+</ul>

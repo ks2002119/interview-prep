@@ -1,0 +1,85 @@
+<h1>31. Vector Indexes (Approximate Nearest Neighbour)</h1>
+<blockquote>
+<p>Find the stored embeddings closest to a query embedding without comparing against every vector, trading a little recall for orders-of-magnitude speed.</p>
+</blockquote>
+<h2>Why approximate</h2>
+<p>Exact k-NN over 100M vectors of 768 dimensions = 100M × 768 multiply-adds per query (~77 GFLOP). ANN indexes look at a tiny fraction and still return ~95 to 99% of the true neighbours (recall@k).</p>
+<h2>Main index families</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Index</th>
+<th>How</th>
+<th>Pros</th>
+<th>Cons</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Flat (brute force)</strong></td>
+<td>compare all</td>
+<td>exact</td>
+<td>slow beyond ~1M</td>
+</tr>
+<tr>
+<td><strong>HNSW</strong></td>
+<td>multi-layer proximity graph; greedy search from top sparse layer down</td>
+<td>fast, high recall, incremental inserts</td>
+<td>memory heavy (vectors + graph links in RAM)</td>
+</tr>
+<tr>
+<td><strong>IVF</strong></td>
+<td>k-means into C clusters; search only the nearest <code>nprobe</code> clusters</td>
+<td>smaller, tunable</td>
+<td>needs training; recall depends on nprobe</td>
+</tr>
+<tr>
+<td><strong>IVF-PQ</strong></td>
+<td>IVF + product quantization (compress each vector to ~8 to 64 bytes)</td>
+<td>fits billions in memory</td>
+<td>lower recall, needs rerank</td>
+</tr>
+<tr>
+<td><strong>DiskANN / Vamana</strong></td>
+<td>graph index on SSD</td>
+<td>billion scale on one node</td>
+<td>SSD latency</td>
+</tr>
+<tr>
+<td><strong>ScaNN</strong></td>
+<td>anisotropic quantization</td>
+<td>strong speed/recall</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2>Memory math</h2>
+<p>100M × 768 dims × 4 bytes (float32) = <strong>307 GB</strong> for raw vectors. HNSW adds roughly M × 2 × 4 bytes per vector for links (M=16: ~128 B). Options: float16 (half), int8 scalar quantization (quarter), PQ (much smaller) + rerank with full vectors from disk.</p>
+<h2>Tuning knobs</h2>
+<ul>
+<li>HNSW: <code>M</code> (links per node), <code>efConstruction</code> (build quality), <code>efSearch</code> (query breadth, the recall/latency dial).</li>
+<li>IVF: number of lists, <code>nprobe</code>.</li>
+</ul>
+<h2>In a RAG system</h2>
+<pre><code>query -&gt; embed -&gt; ANN top 50 (vector) + BM25 top 50 (keyword)
+      -&gt; fuse (reciprocal rank fusion) -&gt; cross-encoder rerank -&gt; top 5-10 chunks -&gt; LLM with citations
+</code></pre>
+<ul>
+<li><strong>Filtering</strong> by tenant / ACL / date: pre-filter (restrict the search space; can hurt HNSW recall when filters are very selective) vs post-filter (search then drop; may return too few). Many engines support filtered HNSW; partitioning by tenant is the simplest strong isolation.</li>
+<li>Re-embed when the embedding model changes: version the index, dual-write, switch over.</li>
+</ul>
+<h2>Interview script</h2>
+<ul>
+<li>"Chunks are embedded and stored in an HNSW index partitioned by tenant, with ACL filters applied at retrieval; hybrid with BM25 and a reranker. At 100M chunks I'd quantize to int8 to keep it around 80 GB."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c29-inverted-index">29 Inverted index</a>, <a href="#c43-kv-cache">43 KV cache</a>, <a href="#c09-sharding">09 Sharding</a></p>
+<h2>References</h2>
+<ul>
+<li>Malkov and Yashunin, Efficient and robust approximate nearest neighbor search using Hierarchical Navigable Small World graphs: https://arxiv.org/abs/1603.09320</li>
+<li>Jégou, Douze, Schmid, Product Quantization for Nearest Neighbor Search (IEEE TPAMI 2011): https://ieeexplore.ieee.org/document/5432202</li>
+<li>FAISS (Meta) library and wiki: https://github.com/facebookresearch/faiss</li>
+<li>Microsoft DiskANN: https://github.com/microsoft/DiskANN</li>
+<li>ANN-Benchmarks: https://ann-benchmarks.com/</li>
+<li>Microsoft Learn, Vector search in Azure AI Search: https://learn.microsoft.com/en-us/azure/search/vector-search-overview</li>
+</ul>

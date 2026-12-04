@@ -1,0 +1,47 @@
+<h1>41. CDNs and Presigned (Signed) URLs</h1>
+<blockquote>
+<p>A CDN caches content on servers near users so the origin only serves misses. A presigned URL lets a client upload or download directly to blob storage with temporary permission, so large files bypass your application servers.</p>
+</blockquote>
+<h2>CDN basics</h2>
+<pre><code>user (Mumbai) -&gt; nearest edge PoP (Mumbai) -- hit --&gt; served in ~10-30 ms
+                                     \-- miss --&gt; (regional shield) --&gt; origin (blob store / app)
+</code></pre>
+<ul>
+<li><strong>Cache key:</strong> URL (+ selected headers/query params). Keep it tight or the hit ratio collapses.</li>
+<li><strong>Cache control from the origin:</strong> <code>Cache-Control: public, max-age=31536000, immutable</code> for versioned assets; short <code>max-age</code> + <code>stale-while-revalidate</code> for semi-dynamic content.</li>
+<li><strong>Versioned (fingerprinted) URLs</strong> (<code>app.3f2a9c.js</code>, <code>video/abc/v2/seg_001.ts</code>) avoid invalidation: new content = new URL. Purge APIs exist but are slower and rate limited.</li>
+<li><strong>Origin shield:</strong> a mid-tier cache that collapses misses from all edges into one origin request.</li>
+<li><strong>Push vs pull:</strong> pull (fetch on first miss) is the norm; pre-warm (push) for known launches.</li>
+<li>Also: TLS termination near users, DDoS absorption, WAF, edge compute.</li>
+</ul>
+<h2>Video delivery</h2>
+<p>HLS/DASH splits video into 2 to 6 s segments per bitrate; segments are immutable files, perfect for CDN caching. Popular videos are near 100% hit ratio; long-tail videos hit the origin.</p>
+<h2>Presigned URLs (S3) / SAS tokens (Azure)</h2>
+<pre><code>1. Client: &quot;I want to upload photo.jpg (4 MB)&quot;         -&gt; app server
+2. App: auth check, create object key, sign URL valid 15 min, PUT only, max size
+3. Client PUTs bytes directly to blob storage
+4. Blob store event (or client callback) -&gt; app records metadata, triggers processing
+</code></pre>
+<ul>
+<li>App servers never touch the bytes: less bandwidth, memory, and timeout risk.</li>
+<li>Scope tightly: one object key, one operation, short expiry, content-type/size conditions.</li>
+<li><strong>Resumable/multipart uploads</strong> for large files: S3 multipart (parts up to 5 GB, 10K parts), Azure block blobs (stage blocks, commit list).</li>
+<li>Downloads of private content: signed CDN URLs/cookies with expiry.</li>
+<li>Azure calls this the <strong>Valet Key</strong> pattern.</li>
+</ul>
+<h2>Interview script</h2>
+<ul>
+<li>"Uploads go straight to blob storage with a 15-minute presigned PUT scoped to one key; an upload event triggers processing. Reads go through the CDN with fingerprinted URLs and a one-year immutable cache header, so the origin only sees first requests."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c39-cache-strategies">39 Cache strategies</a>, <a href="#c19-erasure-coding">19 Erasure coding</a>, <a href="#c40-cache-stampede-and-hot-keys">40 Hot keys</a></p>
+<h2>References</h2>
+<ul>
+<li>Cloudflare Learning Center, What is a CDN?: https://www.cloudflare.com/learning/cdn/what-is-a-cdn/</li>
+<li>RFC 9111, HTTP Caching: https://www.rfc-editor.org/rfc/rfc9111</li>
+<li>MDN Web Docs, HTTP caching: https://developer.mozilla.org/en-US/docs/Web/HTTP/Caching</li>
+<li>AWS S3 User Guide, Working with presigned URLs: https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html</li>
+<li>Microsoft Learn, Grant limited access to Azure Storage resources using shared access signatures (SAS): https://learn.microsoft.com/en-us/azure/storage/common/storage-sas-overview</li>
+<li>Microsoft Azure Architecture Center, Valet Key pattern: https://learn.microsoft.com/en-us/azure/architecture/patterns/valet-key</li>
+<li>Microsoft Learn, Azure Front Door overview: https://learn.microsoft.com/en-us/azure/frontdoor/front-door-overview</li>
+</ul>

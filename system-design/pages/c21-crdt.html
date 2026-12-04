@@ -1,0 +1,94 @@
+<h1>21. CRDTs (Conflict-free Replicated Data Types)</h1>
+<blockquote>
+<p>Data types designed so replicas can accept updates independently, exchange them in any order, and always converge to the same state, with no central coordinator.</p>
+</blockquote>
+<h2>Two families</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Replicas exchange</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>State-based (CvRDT)</strong></td>
+<td>whole state, merged with a <code>merge</code> function</td>
+<td>merge is commutative, associative, idempotent (a semilattice "join")</td>
+</tr>
+<tr>
+<td><strong>Operation-based (CmRDT)</strong></td>
+<td>operations</td>
+<td>concurrent ops commute; delivery exactly once per op, causally ordered</td>
+</tr>
+<tr>
+<td><strong>Delta-state</strong></td>
+<td>small state deltas</td>
+<td>hybrid used in practice</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Classic examples</h2>
+<ul>
+<li><strong>G-Counter (grow-only):</strong> each replica has its own slot <code>{A:5, B:3}</code>; value = sum; merge = max per slot. Never double-counts on repeated merges.</li>
+<li><strong>PN-Counter:</strong> two G-Counters (increments, decrements); value = P - N.</li>
+<li><strong>LWW-Register:</strong> value + timestamp, keep the highest (lossy by design).</li>
+<li><strong>OR-Set (observed-remove):</strong> each add gets a unique tag; remove deletes only the tags it observed. A concurrent add survives a remove ("add wins").</li>
+<li><strong>Sequence / text CRDTs (RGA, Logoot, Yjs/YATA, Automerge):</strong> every character gets a unique, ordered id (e.g., <code>(lamport, site)</code>) and inserts reference their neighbour's id, so concurrent inserts never fight over integer positions. Deletes leave <strong>tombstones</strong>.</li>
+</ul>
+<pre><code>Alice: insert &quot;X&quot; after id(a)     Bob: insert &quot;Y&quot; after id(a)
+Both ids reference id(a); tie broken by (counter, site) -&gt; every replica orders X, Y the same way.
+</code></pre>
+<h2>Pros and cons</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Pros</th>
+<th>Cons</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Offline editing, merge later</td>
+<td>metadata overhead (id per character, tombstones)</td>
+</tr>
+<tr>
+<td>Peer-to-peer, multi-region active-active</td>
+<td>garbage collection of tombstones needs coordination</td>
+</tr>
+<tr>
+<td>No server needed for correctness</td>
+<td>"converges" isn't "what the user intended" (e.g., interleaved concurrent words, moves)</td>
+</tr>
+<tr>
+<td>Server can be a dumb relay + storage</td>
+<td>validation/permissions harder without a central authority</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Real-world use</h2>
+<ul>
+<li>Figma: server-authoritative, inspired by CRDTs (per-property LWW on objects).</li>
+<li>Redis Enterprise active-active, Riak data types, Azure Cosmos DB multi-region conflict resolution options.</li>
+<li>Apple Notes, Linear, local-first apps (Automerge, Yjs).</li>
+</ul>
+<h2>OT vs CRDT in one line</h2>
+<p>OT: central server orders and transforms ops, lean metadata, online-first. CRDT: math guarantees convergence anywhere, heavier metadata, offline/multi-master friendly.</p>
+<h2>Interview script</h2>
+<ul>
+<li>"For a collaborative whiteboard that must work offline and across regions, I'd use a CRDT (Yjs-style), with the server as relay, persistence and periodic compaction; for online-only text editing, server OT is leaner."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c20-operational-transformation">20 OT</a>, <a href="#c15-lww-and-vector-clocks">15 Vector clocks</a>, <a href="#c11-replication-models">11 Replication</a></p>
+<h2>References</h2>
+<ul>
+<li>Shapiro, Preguica, Baquero, Zawirski, Conflict-free Replicated Data Types (SSS 2011): https://inria.hal.science/inria-00609399/document</li>
+<li>Shapiro et al., A comprehensive study of Convergent and Commutative Replicated Data Types (INRIA TR 2011): https://inria.hal.science/inria-00555588/document</li>
+<li>crdt.tech (resources, papers, implementations): https://crdt.tech/</li>
+<li>Martin Kleppmann, CRDTs: The Hard Parts: https://martin.kleppmann.com/2020/07/06/crdt-hard-parts-hydra.html</li>
+<li>Ink and Switch, Local-first software: https://www.inkandswitch.com/local-first/</li>
+<li>Figma, How Figma's multiplayer technology works: https://www.figma.com/blog/how-figmas-multiplayer-technology-works/</li>
+<li>Yjs documentation: https://docs.yjs.dev/</li>
+<li>Automerge: https://automerge.org/</li>
+</ul>

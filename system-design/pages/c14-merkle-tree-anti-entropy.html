@@ -1,0 +1,48 @@
+<h1>14. Merkle Trees and Anti-entropy Repair</h1>
+<blockquote>
+<p>A tree of hashes where each parent hashes its children. Two replicas compare roots; if they differ, they descend only into differing branches, finding inconsistencies while exchanging very little data.</p>
+</blockquote>
+<h2>Structure</h2>
+<pre><code>                 root = H(H12 + H34)
+              /                      \
+       H12 = H(H1+H2)           H34 = H(H3+H4)
+        /        \                /        \
+  H1=H(range1) H2=H(range2)  H3=H(range3) H4=H(range4)
+</code></pre>
+<ul>
+<li>Leaves hash a <strong>key range</strong> (all keys and values in it).</li>
+<li>Compare root: equal = replicas identical for that whole range.</li>
+<li>Different: compare children, recurse into mismatches only. Cost ~ O(differences × log(ranges)), not O(data).</li>
+</ul>
+<h2>Anti-entropy in Dynamo-style stores</h2>
+<ul>
+<li>Each node keeps a Merkle tree per key range it replicates.</li>
+<li>Background <strong>repair</strong> exchanges trees with peer replicas and streams only mismatched ranges.</li>
+<li>Catches what read repair and hinted handoff miss (expired hints, never-read keys, bit rot).</li>
+<li>Cassandra: <code>nodetool repair</code>, recommended to run within <code>gc_grace_seconds</code> so deletes (tombstones) propagate before they're purged; otherwise deleted data can "resurrect".</li>
+</ul>
+<h2>Other uses</h2>
+<ul>
+<li><strong>Git:</strong> commits and trees are hashes of their contents; equal hash = identical subtree.</li>
+<li><strong>Certificate Transparency / blockchains:</strong> prove an item is in a log with a short proof path (O(log n) hashes).</li>
+<li><strong>Content-addressed sync</strong> (Dropbox-style chunk dedupe uses the same hashing idea).</li>
+</ul>
+<h2>Gotchas</h2>
+<ul>
+<li>Building trees costs CPU and disk I/O (reading all data); schedule and throttle.</li>
+<li>Coarse leaves (big ranges) mean streaming more data per mismatch; fine leaves mean bigger trees.</li>
+</ul>
+<h2>Interview script</h2>
+<ul>
+<li>"Replicas converge through three layers: read repair on reads, hinted handoff for short outages, and scheduled Merkle-tree anti-entropy for everything else."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c13-hinted-handoff">13 Hinted handoff</a>, <a href="#c12-quorums">12 Quorums</a></p>
+<h2>References</h2>
+<ul>
+<li>DeCandia et al., Dynamo (SOSP 2007), section 4.7 Handling permanent failures: https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf</li>
+<li>Ralph Merkle, A Digital Signature Based on a Conventional Encryption Function (CRYPTO 1987): https://link.springer.com/chapter/10.1007/3-540-48184-2_32</li>
+<li>Apache Cassandra documentation, Repair: https://cassandra.apache.org/doc/latest/cassandra/managing/operating/repair.html</li>
+<li>Pro Git, Git Internals: Git Objects: https://git-scm.com/book/en/v2/Git-Internals-Git-Objects</li>
+<li>RFC 6962, Certificate Transparency (Merkle hash trees): https://www.rfc-editor.org/rfc/rfc6962</li>
+</ul>

@@ -1,0 +1,46 @@
+<h1>26. Quadtree</h1>
+<blockquote>
+<p>A tree that recursively splits a 2D region into four quadrants, splitting a node only when it holds more than a threshold of points. Cells automatically get small where data is dense and stay large where it's sparse.</p>
+</blockquote>
+<h2>Structure</h2>
+<pre><code>              [World]
+        /     |      |      \
+     NW      NE     SW      SE
+            / | | \
+         (NE split because it held &gt; K points)
+</code></pre>
+<ul>
+<li>Each node: a bounding box + either up to K points (leaf) or 4 children.</li>
+<li><strong>Insert:</strong> descend to the leaf containing the point; if it now exceeds K (e.g., 100), split into 4 and redistribute.</li>
+<li><strong>Range / radius query:</strong> visit only nodes whose box intersects the search area.</li>
+<li><strong>k-nearest:</strong> start at the user's leaf, expand to neighbouring nodes (best-first by distance) until k results found.</li>
+</ul>
+<h2>Why it beats a fixed grid</h2>
+<p>Manhattan might hold 100K businesses in a square kilometre while the Pacific holds none. A fixed grid makes either huge city cells or billions of empty ocean cells. A quadtree adapts.</p>
+<h2>Sizing example (Yelp-style)</h2>
+<ul>
+<li>200M businesses, K = 100 per leaf -&gt; ~2M leaves, ~2.7M nodes total.</li>
+<li>Each leaf stores ids + coordinates (~24 bytes × 100) -&gt; ~5 GB: <strong>fits in memory</strong>; replicate the whole tree on several servers, shard by region if needed.</li>
+<li>Build offline from the database; apply updates incrementally or rebuild periodically.</li>
+</ul>
+<h2>Moving objects (drivers)</h2>
+<p>Frequent updates make splits/merges churn. Options: update the leaf in place and rebalance lazily, rebuild every few seconds per shard, or use fixed cells (geohash / S2 / H3) with an in-memory map <code>cell -&gt; drivers</code>, which is simpler for high write rates.</p>
+<h2>Relatives</h2>
+<ul>
+<li><strong>k-d tree:</strong> splits on alternating axes; good for static nearest-neighbour.</li>
+<li><strong>R-tree:</strong> groups nearby objects into bounding rectangles; standard for spatial indexes in databases (PostGIS uses GiST-based R-tree-like indexes).</li>
+</ul>
+<h2>Interview script</h2>
+<ul>
+<li>"Businesses are in an in-memory quadtree with up to 100 per leaf, about 5 GB, replicated; it adapts to density. Drivers update every few seconds, so for them I'd use fixed S2 cells instead."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c25-geohash">25 Geohash</a>, <a href="#c27-s2-and-h3">27 S2/H3</a></p>
+<h2>References</h2>
+<ul>
+<li>Finkel and Bentley, Quad Trees: A Data Structure for Retrieval on Composite Keys (Acta Informatica 1974): https://doi.org/10.1007/BF00288933</li>
+<li>Hanan Samet, The Quadtree and Related Hierarchical Data Structures (ACM Computing Surveys 1984): https://dl.acm.org/doi/10.1145/356924.356930</li>
+<li>Antonin Guttman, R-trees: A Dynamic Index Structure for Spatial Searching (SIGMOD 1984): https://dl.acm.org/doi/10.1145/602259.602266</li>
+<li>PostGIS workshop, Spatial Indexing: https://postgis.net/workshops/postgis-intro/indexing.html</li>
+<li>Quadtree: https://en.wikipedia.org/wiki/Quadtree</li>
+</ul>

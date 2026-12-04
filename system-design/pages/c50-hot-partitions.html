@@ -1,0 +1,74 @@
+<h1>50. Hot Partitions (Hot Shards) and How to Cool Them</h1>
+<blockquote>
+<p>Even with perfect sharding, real traffic is skewed: one celebrity, one viral item, one big tenant or one "now" timestamp can send most of the load to a single partition.</p>
+</blockquote>
+<h2>How to spot them</h2>
+<ul>
+<li>Per-partition metrics: one shard at 100% CPU / throttled while others idle.</li>
+<li>Consumer lag on one Kafka partition only.</li>
+<li>DynamoDB/Cosmos throttling despite total capacity being available.</li>
+<li>Key-frequency sampling (top-K of keys, <a href="#c23-count-min-sketch-and-top-k">23</a>).</li>
+</ul>
+<h2>Causes and fixes</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Monotonic key</strong> (timestamp, auto-increment) with range partitioning: all writes hit the newest range</td>
+<td>hash prefix / bucket the key: <code>(sensor_id, hour)</code>, salted prefix <code>bucket#timestamp</code></td>
+</tr>
+<tr>
+<td><strong>Hot read key</strong> (celebrity profile, viral post)</td>
+<td>in-process cache, key replication <code>key#1..N</code>, CDN (<a href="#c40-cache-stampede-and-hot-keys">40</a>)</td>
+</tr>
+<tr>
+<td><strong>Hot write key</strong> (global like counter, a platform fee ledger account)</td>
+<td><strong>split into N sub-keys</strong> (<code>counter#0..#15</code>), write to a random one, sum on read; or buffer and batch-apply</td>
+</tr>
+<tr>
+<td><strong>Big tenant</strong> in a multi-tenant table</td>
+<td>give large tenants dedicated partitions/cells; composite keys (<code>tenant#subkey</code>)</td>
+</tr>
+<tr>
+<td><strong>Huge conversation / group</strong> (unbounded partition growth)</td>
+<td>bucket by time: <code>(conv_id, month)</code></td>
+</tr>
+<tr>
+<td><strong>Viral event in a stream</strong> (one ad_id gets 50% of clicks)</td>
+<td>pre-aggregate at producers (combine per second before sending), salt the key and merge downstream</td>
+</tr>
+<tr>
+<td><strong>Celebrity fan-out</strong></td>
+<td>switch that entity to pull/fan-out-on-read (feeds, large channels)</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Write sharding example</h2>
+<pre><code>like(post):  INCR likes:{post}:{rand(0..15)}
+count(post): SUM(likes:{post}:0..15)   (cache the sum for a few seconds)
+</code></pre>
+<p>16x write capacity for one logical counter, at the cost of 16 reads (or a cached total).</p>
+<h2>Adaptive approaches</h2>
+<ul>
+<li>Databases that split hot ranges automatically (Bigtable, Spanner, DynamoDB adaptive capacity, CockroachDB load-based splitting). These help, but a <strong>single key</strong> can't be split, so key design still matters.</li>
+<li>Detect-and-promote: a sampler flags hot keys and the client library switches them to replicated or local caching.</li>
+</ul>
+<h2>Interview script</h2>
+<ul>
+<li>"The obvious key is conv_id, but a very large group would make one partition hot and unbounded, so I bucket by (conv_id, month) and rate-limit sends per conversation. Celebrity posts use pull instead of fan-out, and like counts are sharded counters."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c09-sharding">09 Sharding</a>, <a href="#c40-cache-stampede-and-hot-keys">40 Hot keys</a>, <a href="#c10-consistent-hashing">10 Consistent hashing</a>, <a href="#c32-log-based-brokers-kafka">32 Kafka</a></p>
+<h2>References</h2>
+<ul>
+<li>AWS DynamoDB Developer Guide, Best practices for designing and using partition keys effectively: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-design.html</li>
+<li>AWS DynamoDB Developer Guide, Using write sharding to distribute workloads evenly: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-sharding.html</li>
+<li>Microsoft Learn, Partitioning and horizontal scaling in Azure Cosmos DB: https://learn.microsoft.com/en-us/azure/cosmos-db/partitioning-overview</li>
+<li>Discord, How Discord Stores Billions of Messages (time-bucketed partitions): https://discord.com/blog/how-discord-stores-billions-of-messages</li>
+<li>Nishtala et al., Scaling Memcache at Facebook (NSDI 2013): https://www.usenix.org/system/files/conference/nsdi13/nsdi13-final170_update.pdf</li>
+</ul>

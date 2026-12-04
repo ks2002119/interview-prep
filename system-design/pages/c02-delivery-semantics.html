@@ -1,0 +1,70 @@
+<h1>02. Delivery Semantics: At-most-once, At-least-once, Exactly-once Effect</h1>
+<blockquote>
+<p>Over an unreliable network you choose between losing messages and duplicating them. "Exactly once" is built on top as an <strong>effect</strong>, by deduplicating.</p>
+</blockquote>
+<h2>The three guarantees</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Guarantee</th>
+<th>Mechanism</th>
+<th>Failure result</th>
+<th>Use for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>At-most-once</strong></td>
+<td>send, never retry; ack before processing</td>
+<td>messages lost</td>
+<td>metrics samples, typing indicators, presence</td>
+</tr>
+<tr>
+<td><strong>At-least-once</strong></td>
+<td>retry until acked; ack after processing</td>
+<td>duplicates</td>
+<td>almost everything</td>
+</tr>
+<tr>
+<td><strong>Exactly-once effect</strong></td>
+<td>at-least-once + idempotent processing</td>
+<td>none visible</td>
+<td>payments, counters, chat messages</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Why exactly-once <em>delivery</em> is impossible</h2>
+<p>The <strong>Two Generals problem</strong>: a sender can never be certain the last message (or its ack) arrived, because the confirmation itself can be lost. So the sender must either risk loss (stop) or risk duplication (retry).</p>
+<h2>How to get an exactly-once effect</h2>
+<ol>
+<li><strong>Dedupe by id at the consumer:</strong> store processed message ids (or the highest sequence number per producer) in the same transaction as the effect.</li>
+<li><strong>Make the operation naturally idempotent:</strong> <code>SET balance = 100</code> instead of <code>ADD 10</code>; upsert by key.</li>
+<li><strong>Transactional read-process-write inside one system:</strong> Kafka transactions commit consumer offsets and produced output atomically, so a Kafka-to-Kafka pipeline gets an exactly-once effect. It stops at the system boundary; side effects outside Kafka (an email, an HTTP call) still need idempotency.</li>
+</ol>
+<h2>Where the ack goes decides the guarantee</h2>
+<pre><code>ack BEFORE processing  -&gt; crash after ack  = message lost      (at-most-once)
+ack AFTER processing   -&gt; crash before ack = processed again   (at-least-once)
+</code></pre>
+<h2>Ordering is a separate question</h2>
+<p>At-least-once with retries can reorder messages. If order matters, partition by key and use a per-key sequence number so consumers can detect gaps and duplicates.</p>
+<h2>Gotchas</h2>
+<ul>
+<li>"Our queue is exactly-once" usually means <strong>within that queue</strong> (e.g., SQS FIFO dedupes within a 5-minute window). Your consumer's side effects are still at-least-once.</li>
+<li>Dedupe tables grow; expire them past the maximum redelivery window.</li>
+</ul>
+<h2>Interview script</h2>
+<ul>
+<li>"I'll use at-least-once delivery with idempotent consumers keyed by message id, which gives an exactly-once effect."</li>
+<li>Never say "exactly once" without the word <strong>effect</strong> or <strong>processing</strong>.</li>
+<li><strong>Probe:</strong> "Kafka has exactly-once, why dedupe?" Kafka's guarantee covers Kafka reads and writes; our database write or email is outside it.</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c01-idempotency-key">01 Idempotency key</a>, <a href="#c03-outbox-pattern">03 Outbox</a>, <a href="#c32-log-based-brokers-kafka">32 Kafka</a></p>
+<h2>References</h2>
+<ul>
+<li>Apache Kafka documentation, Message Delivery Semantics: https://kafka.apache.org/documentation/#semantics</li>
+<li>Confluent, Exactly-once Semantics Are Possible: Here's How Kafka Does It: https://www.confluent.io/blog/exactly-once-semantics-are-possible-heres-how-apache-kafka-does-it/</li>
+<li>AWS SQS Developer Guide, Exactly-once processing in FIFO queues: https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-exactly-once-processing.html</li>
+<li>Two Generals' Problem: https://en.wikipedia.org/wiki/Two_Generals%27_Problem</li>
+<li>Martin Kleppmann, Designing Data-Intensive Applications (chapters 8 and 11): https://dataintensive.net/</li>
+</ul>

@@ -1,0 +1,79 @@
+<h1>06. Double-entry Ledger</h1>
+<blockquote>
+<p>Every movement of money is recorded as entries that <strong>sum to zero</strong>: what leaves one account enters another. Entries are append-only; balances are derived.</p>
+</blockquote>
+<h2>Core model</h2>
+<pre><code>accounts(id, type, currency)                        e.g. user_wallet:123, merchant_payable:9, platform_fees
+transactions(id, idempotency_key, created_at, description)
+entries(id, transaction_id, account_id, amount, currency)   -- signed amount, or (direction, amount)
+
+Invariant per transaction: SUM(entries.amount) = 0   (per currency)
+</code></pre>
+<h2>Example: $10 ticket, $0.30 platform fee</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Account</th>
+<th>Amount</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>user_card_receivable</td>
+<td>-10.00</td>
+</tr>
+<tr>
+<td>merchant_payable</td>
+<td>+9.70</td>
+</tr>
+<tr>
+<td>platform_fee_revenue</td>
+<td>+0.30</td>
+</tr>
+<tr>
+<td><strong>sum</strong></td>
+<td><strong>0.00</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>Refund: a <strong>new</strong> transaction with the opposite entries. Never edit or delete the original.</p>
+<h2>Debits and credits (accounting vocabulary)</h2>
+<ul>
+<li>Asset and expense accounts increase with a <strong>debit</strong>; liability, equity and revenue accounts increase with a <strong>credit</strong>.</li>
+<li>Total debits = total credits in every transaction. Signed amounts (+/-) are an engineering shortcut for the same rule.</li>
+<li>From the platform's view, a user's wallet balance is a <strong>liability</strong> (money you owe them).</li>
+</ul>
+<h2>Why engineers like it</h2>
+<ol>
+<li><strong>Can't lose money silently.</strong> A bug that writes one side fails the zero-sum check.</li>
+<li><strong>Full audit trail.</strong> History is immutable; you can recompute any balance at any point in time.</li>
+<li><strong>Reconciliation.</strong> Compare account totals to bank/provider statements (<a href="#c07-reconciliation-and-effect-unknown">07</a>).</li>
+<li><strong>Global invariant:</strong> the sum of all accounts is always zero.</li>
+</ol>
+<h2>Engineering rules</h2>
+<ul>
+<li><strong>Append-only.</strong> Corrections are reversing entries.</li>
+<li><strong>Integer minor units</strong> (cents) or decimal types. Never floats.</li>
+<li><strong>Idempotency key per transaction</strong> (unique constraint) so retries don't double-post.</li>
+<li><strong>Balance = sum of entries.</strong> Cache a running balance per account, updated in the same DB transaction as entries, and verify it periodically against the sum.</li>
+<li><strong>Overdraft check:</strong> lock or conditionally update the account's balance row in the same transaction (<code>WHERE balance &gt;= amount</code>).</li>
+<li><strong>Hot accounts</strong> (the platform fee account touched by every transaction): split into N sub-accounts and sum them, or batch-post.</li>
+<li><strong>Currency:</strong> never mix currencies in one sum; FX is two balanced legs through an FX account.</li>
+</ul>
+<h2>Pending vs posted</h2>
+<p>Card payments go authorized (pending) then captured (posted). Model with separate pending/available balances or with entries that have a status, so available balance excludes held funds.</p>
+<h2>Interview script</h2>
+<ul>
+<li>"Money lives in an append-only double-entry ledger in a strongly consistent relational store; each transaction balances to zero and carries an idempotency key; balances are derived and reconciled daily against the provider."</li>
+<li><strong>Probe:</strong> "Throughput?" Shard by account; most transactions touch few accounts; hot internal accounts are split.</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c07-reconciliation-and-effect-unknown">07 Reconciliation</a>, <a href="#c01-idempotency-key">01 Idempotency key</a>, <a href="#c08-two-phase-commit-vs-saga">08 Saga</a></p>
+<h2>References</h2>
+<ul>
+<li>Stripe Engineering, Ledger: Stripe's system for tracking and validating money movement: https://stripe.com/blog/ledger-stripe-system-for-tracking-and-validating-money-movement</li>
+<li>Square Engineering, Books: an immutable double-entry accounting database service: https://developer.squareup.com/blog/books-an-immutable-double-entry-accounting-database-service/</li>
+<li>Modern Treasury, Accounting for Developers, Part I: https://www.moderntreasury.com/journal/accounting-for-developers-part-i</li>
+<li>Martin Fowler, Accounting Patterns (narrative): https://martinfowler.com/eaaDev/AccountingNarrative.html</li>
+<li>TigerBeetle documentation (a database built for double-entry): https://docs.tigerbeetle.com/</li>
+</ul>

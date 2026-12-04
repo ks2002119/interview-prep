@@ -1,0 +1,72 @@
+<h1>22. Bloom Filter</h1>
+<blockquote>
+<p>A compact bit array that answers set membership with "<strong>definitely not present</strong>" or "<strong>probably present</strong>". No false negatives, tunable false positives.</p>
+</blockquote>
+<h2>How it works</h2>
+<pre><code>m-bit array, k hash functions
+add(x):    set bits h1(x), h2(x), ..., hk(x) to 1
+check(x):  if ANY of those bits is 0 -&gt; definitely absent
+           if all are 1               -&gt; probably present (could be other items' bits)
+</code></pre>
+<h2>Sizing formulas</h2>
+<ul>
+<li>Optimal k = (m/n) × ln 2.</li>
+<li>False positive rate p ≈ (1 - e^(-kn/m))^k.</li>
+<li>Bits per item for a target p: m/n = -ln(p) / (ln 2)^2 ≈ 1.44 × log2(1/p).</li>
+</ul>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Target false-positive rate</th>
+<th>Bits per item</th>
+<th>Hashes k</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10%</td>
+<td>~4.8</td>
+<td>3</td>
+</tr>
+<tr>
+<td>1%</td>
+<td><strong>~9.6</strong></td>
+<td>7</td>
+</tr>
+<tr>
+<td>0.1%</td>
+<td>~14.4</td>
+<td>10</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Example:</strong> 1B URLs at 1% ≈ 9.6 Gbit ≈ <strong>1.2 GB</strong>. Versus storing the URLs (~100 GB).
+In practice use two hashes to simulate k (Kirsch-Mitzenmacher: <code>h1 + i·h2</code>).</p>
+<h2>Use cases</h2>
+<ul>
+<li><strong>LSM-tree databases</strong> (Cassandra, RocksDB, HBase): skip reading SSTables that can't contain the key. The most common real use.</li>
+<li><strong>Web crawler:</strong> "have I seen this URL?" before a heavier check.</li>
+<li><strong>CDN "one-hit wonder" filter:</strong> cache an object only on its second request (Akamai).</li>
+<li><strong>Avoiding expensive lookups:</strong> malicious URL lists in browsers, username pre-check.</li>
+</ul>
+<h2>Limits and variants</h2>
+<ul>
+<li><strong>Can't delete</strong> (clearing a bit may remove other items). <strong>Counting Bloom filter</strong> uses small counters instead of bits.</li>
+<li><strong>Can't grow</strong> past planned n without the false-positive rate rising; <strong>scalable Bloom filters</strong> chain new filters.</li>
+<li><strong>Cuckoo filter:</strong> supports deletion, often smaller for low false-positive rates.</li>
+<li>Because false positives exist, never use it as the final authority when a wrong "yes" matters; confirm with the real store.</li>
+</ul>
+<h2>Interview script</h2>
+<ul>
+<li>"The crawler checks a Bloom filter of seen URLs, ~1.2 GB for a billion at 1%. A false positive means we occasionally skip a new URL, which is acceptable; a false negative can't happen."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c23-count-min-sketch-and-top-k">23 Count-min sketch</a>, <a href="#c24-hyperloglog">24 HyperLogLog</a>, <a href="#c28-btree-vs-lsm-tree">28 LSM trees</a></p>
+<h2>References</h2>
+<ul>
+<li>Burton H. Bloom, Space/Time Trade-offs in Hash Coding with Allowable Errors (CACM 1970): https://dl.acm.org/doi/10.1145/362686.362692</li>
+<li>Broder and Mitzenmacher, Network Applications of Bloom Filters: A Survey: https://www.eecs.harvard.edu/~michaelm/postscripts/im2005b.pdf</li>
+<li>Fan et al., Cuckoo Filter: Practically Better Than Bloom (CoNEXT 2014): https://www.cs.cmu.edu/~dga/papers/cuckoo-conext2014.pdf</li>
+<li>RocksDB Wiki, RocksDB Bloom Filter: https://github.com/facebook/rocksdb/wiki/RocksDB-Bloom-Filter</li>
+<li>Bloom filter: https://en.wikipedia.org/wiki/Bloom_filter</li>
+</ul>

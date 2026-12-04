@@ -1,0 +1,73 @@
+<h1>01. Idempotency Key</h1>
+<blockquote>
+<p>A unique id sent with a write so the server can recognise a retry and return the original result instead of doing the work twice.</p>
+</blockquote>
+<h2>The problem</h2>
+<p>Networks fail in the worst place: <strong>after</strong> the server did the work but <strong>before</strong> the client got the response. The client can't tell "never arrived" from "done, reply lost", so it retries. Without protection, a retry charges a card twice or sends a message twice.</p>
+<h2>How it works</h2>
+<pre><code>Client                          Server
+  | POST /charges                 |
+  | Idempotency-Key: 7f3a...  --&gt; | 1. look up key 7f3a
+  |                               |    - not found: do work, store (key -&gt; response) in SAME txn
+  |                               |    - found + finished: return stored response
+  |                               |    - found + in progress: return 409 / retry later
+  | &lt;-- 200 {charge_id: ch_1}     |
+</code></pre>
+<ol>
+<li>The <strong>client</strong> generates the key (UUIDv4 or a hash of the logical operation) <strong>once per logical operation</strong>, and reuses it on every retry.</li>
+<li>The server stores <code>key -&gt; (request fingerprint, status, response)</code>.</li>
+<li>The record and the side effect commit <strong>atomically</strong> (same DB transaction). If they can't (external side effect), use a state machine with recovery points (see Brandur's article below).</li>
+<li>Compare a <strong>fingerprint of the request body</strong>: same key with a different body is a client bug, return 422.</li>
+<li>Expire keys after a window (Stripe: 24 hours).</li>
+</ol>
+<h2>Natural vs synthetic keys</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Example</th>
+<th>Use when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Synthetic</td>
+<td>client UUID per action</td>
+<td>API calls from clients</td>
+</tr>
+<tr>
+<td>Natural</td>
+<td><code>(order_id, "capture")</code>, <code>(conv_id, client_msg_id)</code></td>
+<td>internal events, consumers deduping</td>
+</tr>
+</tbody>
+</table></div>
+<h2>HTTP semantics</h2>
+<ul>
+<li>GET, PUT, DELETE are <strong>defined</strong> idempotent by HTTP (RFC 9110). POST and PATCH are not, which is why POST needs a key.</li>
+<li>Idempotent means <strong>same effect</strong>, not same response (a second DELETE may return 404).</li>
+</ul>
+<h2>Gotchas</h2>
+<ul>
+<li>Key stored in a cache but effect in the DB: a crash between them breaks it. Same transaction, or the effect is guarded by the key's unique constraint.</li>
+<li>Concurrent duplicates (two retries racing): use a unique constraint or lock on the key, not "check then insert".</li>
+<li>Downstream calls need their <strong>own</strong> idempotency keys (derive them: <code>key + ":step2"</code>).</li>
+<li>Don't cache 5xx responses as final; a retry should be allowed to succeed.</li>
+</ul>
+<h2>Interview script</h2>
+<ul>
+<li>"Every mutating endpoint takes an idempotency key; the key row and the effect commit in one transaction, so retries are safe."</li>
+<li><strong>Probe:</strong> "What if two retries arrive at once?" Unique constraint on the key; the loser waits or gets 409.</li>
+<li><strong>Probe:</strong> "How long do you keep keys?" Longer than the client's maximum retry window; 24h is common.</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c02-delivery-semantics">02 Delivery semantics</a>, <a href="#c03-outbox-pattern">03 Outbox</a>, <a href="#c07-reconciliation-and-effect-unknown">07 Reconciliation</a></p>
+<h2>References</h2>
+<ul>
+<li>Stripe API docs, Idempotent requests: https://docs.stripe.com/api/idempotent_requests</li>
+<li>Stripe Engineering, Designing robust and predictable APIs with idempotency: https://stripe.com/blog/idempotency</li>
+<li>AWS Builders' Library, Making retries safe with idempotent APIs: https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/</li>
+<li>IETF draft, The Idempotency-Key HTTP Header Field: https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/</li>
+<li>RFC 9110 HTTP Semantics, section 9.2.2 Idempotent Methods: https://www.rfc-editor.org/rfc/rfc9110#section-9.2.2</li>
+<li>Brandur Leach, Implementing Stripe-like Idempotency Keys in Postgres: https://brandur.org/idempotency-keys</li>
+</ul>

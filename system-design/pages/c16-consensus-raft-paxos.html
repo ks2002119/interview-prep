@@ -1,0 +1,114 @@
+<h1>16. Consensus: Raft and Paxos</h1>
+<blockquote>
+<p>A small group of nodes agrees on a single ordered log of decisions, staying correct as long as a <strong>majority</strong> is alive and reachable.</p>
+</blockquote>
+<h2>What consensus gives you</h2>
+<ul>
+<li><strong>Linearizable</strong> writes for a small, critical dataset.</li>
+<li>Leader election, distributed locks with fencing, configuration, membership, metadata (which node owns which shard).</li>
+<li>Building block for replicated state machines: every node applies the same log in the same order and ends in the same state.</li>
+</ul>
+<h2>Majority math</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Nodes</th>
+<th>Tolerates failures</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3</td>
+<td>1</td>
+<td>typical</td>
+</tr>
+<tr>
+<td>5</td>
+<td>2</td>
+<td>for higher availability</td>
+</tr>
+<tr>
+<td>4</td>
+<td>1</td>
+<td>no better than 3, so use odd numbers</td>
+</tr>
+</tbody>
+</table></div>
+<p>Writes need a majority round trip, so put members in different zones of <strong>one region</strong> for latency, or accept cross-region RTT per write.</p>
+<h2>Raft in five steps</h2>
+<ol>
+<li>Nodes are <strong>follower</strong>, <strong>candidate</strong> or <strong>leader</strong>. Time is split into numbered <strong>terms</strong>.</li>
+<li>A follower that hears no heartbeat within a randomized <strong>election timeout</strong> becomes a candidate, increments the term and requests votes. A majority of votes makes it leader. Each node votes once per term.</li>
+<li>Leader appends client commands to its log and replicates them with <code>AppendEntries</code>.</li>
+<li>An entry is <strong>committed</strong> once stored on a majority; then it's applied to the state machine and the client is answered.</li>
+<li><strong>Safety:</strong> a candidate can only win if its log is at least as up to date as a majority's, so committed entries are never lost. A stale leader (old term) is rejected by everyone who has seen a newer term.</li>
+</ol>
+<h2>Paxos</h2>
+<ul>
+<li>Lamport's original algorithm (proposers, acceptors, learners; prepare/promise, accept/accepted). Multi-Paxos with a stable leader is equivalent in practice to Raft. Raft was designed to be easier to understand and implement.</li>
+</ul>
+<h2>Where you'll see it</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>System</th>
+<th>Algorithm</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>etcd (Kubernetes)</td>
+<td>Raft</td>
+<td>config, leases, election</td>
+</tr>
+<tr>
+<td>ZooKeeper</td>
+<td>ZAB (Paxos-like)</td>
+<td>coordination</td>
+</tr>
+<tr>
+<td>Consul</td>
+<td>Raft</td>
+<td>service discovery, KV</td>
+</tr>
+<tr>
+<td>CockroachDB, TiKV, YugabyteDB</td>
+<td>Raft per range</td>
+<td>replicate every data range</td>
+</tr>
+<tr>
+<td>Spanner, Chubby</td>
+<td>Paxos</td>
+<td>per-shard replication, locks</td>
+</tr>
+<tr>
+<td>Kafka KRaft</td>
+<td>Raft</td>
+<td>cluster metadata</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Costs and limits</h2>
+<ul>
+<li>Throughput bounded by the leader and by fsync + majority RTT. Batch and pipeline.</li>
+<li>Leader failover takes roughly an election timeout (hundreds of ms to seconds), during which writes stall.</li>
+<li>Not for bulk data at huge scale unless partitioned into many groups (Multi-Raft).</li>
+</ul>
+<h2>Interview script</h2>
+<ul>
+<li>"Shard ownership and leases live in a 5-node etcd/ZooKeeper-style cluster; the bulk data path doesn't go through consensus."</li>
+<li><strong>Probe:</strong> "Network partition 3 vs 2?" The side with 3 elects a leader and continues; the 2-node side can't commit and rejects writes. That's choosing C over A.</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c04-lease-and-fencing-token">04 Fencing token</a>, <a href="#c17-cap-and-pacelc">17 CAP</a>, <a href="#c08-two-phase-commit-vs-saga">08 2PC</a></p>
+<h2>References</h2>
+<ul>
+<li>Ongaro and Ousterhout, In Search of an Understandable Consensus Algorithm (Raft paper): https://raft.github.io/raft.pdf</li>
+<li>The Raft Consensus Algorithm (site, visualizations, implementations): https://raft.github.io/</li>
+<li>Raft visual walkthrough: http://thesecretlivesofdata.com/raft/</li>
+<li>Leslie Lamport, Paxos Made Simple: https://lamport.azurewebsites.net/pubs/paxos-simple.pdf</li>
+<li>etcd documentation: https://etcd.io/docs/</li>
+<li>MIT 6.5840 (formerly 6.824) Distributed Systems course: https://pdos.csail.mit.edu/6.824/</li>
+</ul>

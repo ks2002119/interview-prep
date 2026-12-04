@@ -1,0 +1,85 @@
+<h1>28. B-tree vs LSM-tree Storage Engines</h1>
+<blockquote>
+<p>B-trees update sorted pages in place and favour reads. LSM-trees buffer writes in memory, flush immutable sorted files and merge them in the background, favouring writes.</p>
+</blockquote>
+<h2>B-tree</h2>
+<ul>
+<li>Balanced tree of fixed-size pages (4 to 16 KB); internal pages hold keys and child pointers; leaves hold rows or pointers.</li>
+<li>Fan-out of hundreds means 3 to 4 levels index billions of rows: a lookup is ~3 to 4 page reads, mostly cached.</li>
+<li>Writes modify pages in place, protected by a <strong>write-ahead log (WAL)</strong> for crash safety.</li>
+<li>Used by: PostgreSQL, MySQL InnoDB, SQL Server, Oracle, most relational databases.</li>
+</ul>
+<h2>LSM-tree (log-structured merge)</h2>
+<pre><code>write -&gt; WAL (append) + memtable (sorted, in memory)
+memtable full -&gt; flush to immutable SSTable on disk (L0)
+background compaction merges SSTables into larger sorted levels (L1, L2, ...)
+read -&gt; memtable -&gt; newest SSTables ... (Bloom filter per SSTable skips files)
+</code></pre>
+<ul>
+<li>Writes are <strong>sequential appends</strong>: very high write throughput, good on SSD and HDD.</li>
+<li>Deletes are <strong>tombstones</strong> removed during compaction.</li>
+<li>Used by: Cassandra, HBase, Bigtable, RocksDB, LevelDB, ScyllaDB, DynamoDB's internals (reported), Kafka-like logs share the idea.</li>
+</ul>
+<h2>Comparison</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>B-tree</th>
+<th>LSM-tree</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Write throughput</td>
+<td>moderate (random page writes)</td>
+<td><strong>high</strong> (sequential)</td>
+</tr>
+<tr>
+<td>Point read</td>
+<td><strong>fast, predictable</strong></td>
+<td>may check several files (Bloom filters help)</td>
+</tr>
+<tr>
+<td>Range scan</td>
+<td>good</td>
+<td>good after compaction</td>
+</tr>
+<tr>
+<td>Write amplification</td>
+<td>page rewrites</td>
+<td>compaction rewrites data several times</td>
+</tr>
+<tr>
+<td>Space amplification</td>
+<td>fragmentation</td>
+<td>obsolete versions until compaction</td>
+</tr>
+<tr>
+<td>Latency tail</td>
+<td>steady</td>
+<td>compaction can cause spikes</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Compaction strategies (LSM)</h2>
+<ul>
+<li><strong>Leveled</strong> (LevelDB/RocksDB default): lower space and read amplification, more write amplification.</li>
+<li><strong>Size-tiered</strong> (Cassandra default STCS): less write amplification, more space and read amplification.</li>
+<li><strong>Time-window</strong> (TWCS): for time-series with TTLs; whole files expire.</li>
+</ul>
+<h2>Interview script</h2>
+<ul>
+<li>"Chat messages are a write-heavy append with range reads by conversation, so an LSM-based wide-column store fits; the ledger needs transactions and steady reads, so a B-tree relational database."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c22-bloom-filter">22 Bloom filter</a>, <a href="#c09-sharding">09 Sharding</a>, <a href="#c29-inverted-index">29 Inverted index</a></p>
+<h2>References</h2>
+<ul>
+<li>O'Neil, Cheng, Gawlick, O'Neil, The Log-Structured Merge-Tree (LSM-Tree) (Acta Informatica 1996): https://www.cs.umb.edu/~poneil/lsmtree.pdf</li>
+<li>Chang et al., Bigtable (OSDI 2006): https://static.googleusercontent.com/media/research.google.com/en//archive/bigtable-osdi06.pdf</li>
+<li>RocksDB Wiki (compaction, write/read/space amplification): https://github.com/facebook/rocksdb/wiki</li>
+<li>Apache Cassandra documentation, Storage Engine: https://cassandra.apache.org/doc/latest/cassandra/architecture/storage-engine.html</li>
+<li>PostgreSQL documentation, B-Tree Indexes: https://www.postgresql.org/docs/current/btree.html</li>
+<li>Martin Kleppmann, Designing Data-Intensive Applications, chapter 3 Storage and Retrieval: https://dataintensive.net/</li>
+</ul>

@@ -1,0 +1,266 @@
+<h1>Staff System Design Prep</h1>
+<p>Covers classic system design first, AI/ML system design second. Read the clock and the prompt bank first; rehearse the two worked examples out loud.</p>
+<hr />
+<h2>1. The 45-minute clock</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Minutes</th>
+<th>Phase</th>
+<th>What you say or draw</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0-5</td>
+<td>Scope</td>
+<td>Functional requirements (3-5 max). Non-functional: scale, latency, consistency, availability. Say out loud what you are NOT building.</td>
+</tr>
+<tr>
+<td>5-10</td>
+<td>Numbers</td>
+<td>Users, QPS (avg and peak), storage per day and per year, read/write ratio. Only the numbers that drive a decision.</td>
+</tr>
+<tr>
+<td>10-15</td>
+<td>API and data model</td>
+<td>3-5 endpoints. Core entities and their keys. The partition key is the most important line you write.</td>
+</tr>
+<tr>
+<td>15-25</td>
+<td>High-level design</td>
+<td>Boxes and arrows, end to end, for the main read path and the main write path. Get to a working system before optimizing.</td>
+</tr>
+<tr>
+<td>25-40</td>
+<td>Deep dives (2)</td>
+<td>Pick the two hardest parts yourself, or take the interviewer's hint. This is where Staff is decided.</td>
+</tr>
+<tr>
+<td>40-45</td>
+<td>Operate and evolve</td>
+<td>Failure modes, monitoring, the metric on the wall, what you would change at 10x, how you would migrate to it.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>What Staff adds over Senior</strong> (the interviewer is scoring these, not box count):
+1. <strong>You drive.</strong> You choose the deep dives and justify why those two.
+2. <strong>You scope.</strong> You cut features deliberately and say why.
+3. <strong>Every choice has a stated alternative and a trade-off.</strong> "I'd use X over Y because Z; if W turns out to be true I'd switch."
+4. <strong>You talk about operating it.</strong> Failure modes, backpressure, hot keys, deploys, migration, cost.
+5. <strong>You quantify.</strong> Overspend bounded by N, staleness bounded by T seconds, p99 under L ms.</p>
+<p><strong>Opening line to rehearse:</strong>
+"Before I draw anything, let me pin down what we're building and the scale, then I'll sketch the end-to-end path and we can pick two areas to go deep."</p>
+<hr />
+<h2>2. Prompt bank, by archetype</h2>
+<p>Archetypes are stable; which company asks which is recall. Company tags are commonly reported patterns, not guarantees.</p>
+<p><strong>A. Counters, limiters, metering</strong>
+- Distributed rate limiter (Google, OpenAI with token-based limits)
+- Ad click aggregation / real-time analytics (Meta, Google)
+- YouTube view counter, top-K heavy hitters (Google)
+- API usage metering and billing for tokens (OpenAI)</p>
+<p><strong>B. Pipelines and streaming</strong>
+- Log/metrics ingestion at scale (Google, Meta)
+- Late-arriving event join, attribution (Meta ads, Google ads)
+- Document processing pipeline: upload, parse, OCR, index (Adobe Acrobat, OpenAI file search)</p>
+<p><strong>C. Schedulers and workflows</strong>
+- Distributed cron / job scheduler (Google)
+- Durable workflow engine, Temporal-like (any)
+- Fine-tuning or batch inference job platform (OpenAI)
+- CI/CD build system (Google, Meta infra teams)</p>
+<p><strong>D. Read-heavy consumer</strong>
+- News feed, Instagram, notifications system (Meta)</p>
+<p><strong>E. Real-time and stateful</strong>
+- Chat, presence, live comments (Meta)
+- Collaborative editor (Google Docs, Adobe)</p>
+<p><strong>F. Storage and content</strong>
+- Drive/Dropbox, photo upload service, URL shortener (Google, Adobe)
+- Image/asset service with CDN and on-the-fly transforms (Adobe)</p>
+<p><strong>G. Search and geo</strong>
+- Typeahead, web crawler, proximity/nearby search (Google, Meta)</p>
+<p><strong>H. AI systems</strong>
+- ChatGPT-style chat serving (OpenAI) - Section 7
+- Enterprise RAG / file search with citations (OpenAI, Adobe, Google)
+- Eval and model rollout platform (OpenAI)
+- Content moderation pipeline (Meta, OpenAI)
+- Image generation serving with queues and safety filters (Adobe Firefly, OpenAI)</p>
+<p><strong>Loop format notes (commonly reported, confirm with each recruiter):</strong>
+- <strong>Meta</strong> has historically run two design flavors: classic System Design and <strong>Product Architecture</strong> (API and data model heavy, closer to "design the Instagram backend for this feature"). Ask which one you're getting; it changes prep.
+- <strong>Google</strong> Staff loops typically include one or two system design rounds plus a past-project or "Googleyness/leadership" round.
+- <strong>OpenAI</strong> design rounds are reported as practical and close to their real systems (serving, rate limits, metering, evals). Expect follow-ups on cost and failure.
+- <strong>Adobe</strong> varies most by team; ask whether the team is Document Cloud, Creative Cloud, Firefly/GenAI or Experience Cloud and prep that archetype.</p>
+<hr />
+<h2>3. Back-of-envelope kit (each number with its derivation)</h2>
+<p><strong>Time conversions</strong>
+- 1 day = 86,400 s, call it 10^5 s.
+- 1M requests/day = 10^6 / 10^5 = <strong>~10 QPS</strong>. 1B/day = <strong>~10K QPS</strong>.
+- Peak = 2x to 3x average for consumer traffic; say which multiplier you're assuming.</p>
+<p><strong>Latency orders of magnitude</strong> (widely published "numbers every engineer should know"; quote as orders of magnitude, not exact)
+- Memory reference ~100 ns.
+- SSD random read ~tens to ~100 µs.
+- Round trip within a datacenter ~0.5 ms.
+- Cross-continent round trip ~100-150 ms. Speed of light in fiber is ~200,000 km/s, so 10,000 km one way is 50 ms, ~100 ms round trip before any processing.
+- Consequence: a 10 ms latency budget allows a handful of in-DC hops, zero cross-region hops.</p>
+<p><strong>Storage</strong>
+- 100M users x 1 KB profile = 10^8 x 10^3 = <strong>100 GB</strong>. Fits on one machine; shard for throughput and availability, not size.
+- 1B events/day x 100 bytes = 10^11 bytes/day = <strong>100 GB/day</strong>, ~36 TB/year before replication. x3 replication ~110 TB/year.
+- 10M photo uploads/day x 2 MB = 2x10^13 = <strong>20 TB/day</strong>. Now it's a blob store and CDN problem.</p>
+<p><strong>Throughput rules of thumb</strong> (state as assumptions, interviewers accept round numbers if you say "assume")
+- Assume one stateless app server handles ~1K-10K simple requests/s; so 100K QPS is tens to ~100 servers.
+- Assume one in-memory KV node (Redis-class) handles ~100K simple ops/s.
+- Say "assume", then let the number drive a decision (one node vs sharded). Don't defend the exact figure.</p>
+<p><strong>LLM serving math (for Section 7; derive live, it impresses)</strong>
+- Weights: params x bytes. 70B params x 2 bytes (fp16) = <strong>140 GB</strong>, so at least two 80 GB GPUs just to hold weights.
+- KV cache per token = 2 (K and V) x layers x kv_heads x head_dim x bytes. For a Llama-2-70B-shaped model (80 layers, 8 KV heads with grouped-query attention, head_dim 128, fp16): 2 x 80 x 8 x 128 x 2 = <strong>327,680 bytes, ~320 KB/token</strong>.
+- A 4K-token sequence = 4,096 x 320 KB = <strong>~1.3 GB</strong> of KV cache.
+- An 8 x 80 GB node = 640 GB. Minus 140 GB weights = ~500 GB for KV. 500 / 1.3 = <strong>~380 concurrent 4K sequences</strong> (upper bound; ignores activations and fragmentation).
+- Takeaway: <strong>concurrency is bounded by KV cache memory, not compute</strong>. That is why paged KV cache, prefix caching and quantized KV matter.</p>
+<hr />
+<h2>4. Worked example A: Distributed budget / rate limiter</h2>
+<p>Prompt variants: "Design ad budget pacing", "Design a distributed rate limiter", "Enforce per-org token quotas across a fleet."</p>
+<p><strong>Scope</strong>
+- Functional: each campaign has a daily budget; bidders must stop bidding when it's spent; spend should be smooth across the day (pacing).
+- Out of scope: auction logic, bid price optimization, billing/invoicing.
+- Non-functional: ~1M bid requests/s at peak, decision inside a ~10 ms budget, overspend bounded and small (state a target, e.g. under 1% of budget), bidders must keep working if the budget service is briefly down.</p>
+<p><strong>Numbers</strong>
+- 1M req/s across, say, 1,000 bidder nodes = 1K req/s per node.
+- 100K active campaigns. A central counter at 1M decrements/s, concentrated on popular campaigns, means hot keys and a cross-network hop on every bid. Rules out a synchronous shared counter.</p>
+<p><strong>Core idea: allowances (leases)</strong></p>
+<pre><code>             +----------------------+
+             |  Budget Service      |  sharded by campaign_id
+             |  (ledger of grants)  |  strongly consistent store
+             +----------+-----------+
+          grant(campaign, amount, ttl) ^   | return unused / report spend
+                                       |   v
+  +--------+   +--------+   +--------+
+  | Bidder |   | Bidder |   | Bidder |   local in-memory allowance per campaign
+  +--------+   +--------+   +--------+   decrement locally, no network on hot path
+       \            |            /
+        +--- win/impression log ---&gt; stream ---&gt; reconciler (actual spend)
+</code></pre>
+<ol>
+<li>Bidder asks for an allowance for campaign C ("give me $5 for 30 s").</li>
+<li>Bidder decrements locally on each bid it expects to win (or each win notice). No network call in the hot path.</li>
+<li>When allowance runs low, bidder asks for more asynchronously, before it hits zero.</li>
+<li>Allowance expires on TTL; unused amount returns to the pool.</li>
+<li>Budget service tracks: budget = spent + outstanding grants + remaining. It never grants beyond remaining.</li>
+</ol>
+<p><strong>The bound (say this explicitly, it's the Staff line):</strong>
+Worst-case overspend = sum of outstanding allowances that get fully spent after the true budget is gone. With N bidders each holding allowance A for campaign C, overspend is at most N x A. So size A from the campaign's spend rate: small campaigns get tiny allowances (and fewer bidders), big campaigns get larger ones. Shrink A as the campaign nears its budget.</p>
+<p><strong>Deep dive 1: hot campaigns and fairness</strong>
+- A huge campaign hit by every bidder: give allowances only to a subset of bidders, or use larger, shorter-lived grants.
+- Pacing: target spend curve over the day; budget service throttles grant rate to follow it (a token bucket per campaign refilled along the curve).</p>
+<p><strong>Deep dive 2: failure and correctness</strong>
+- Bidder crashes holding an allowance: treat it as spent until TTL expires (conservative, causes brief underspend, never overspend).
+- Budget service shard down: bidders keep spending existing allowances, then stop. Fail closed on money.
+- Bid is not spend: you pay on win. Reconcile from the win/impression stream, idempotent by impression id, so retries never double-count.
+- Ledger is append-only (grant, return, spend events) so you can audit and rebuild balances.</p>
+<p><strong>Operate and evolve</strong>
+- Metrics on the wall: overspend rate (% of campaigns exceeding budget, and by how much), underspend at end of day, grant latency.
+- At 10x: more shards by campaign_id, regional budget services with per-region sub-budgets, rebalanced periodically.</p>
+<p><strong>Same pattern, other prompts:</strong> API token quotas (OpenAI), per-user rate limits (Google). Same three ideas: local allowance, bounded error, idempotent reconciliation.</p>
+<hr />
+<h2>5. Worked example B (AI): ChatGPT-style chat serving</h2>
+<p>Prompt variants: "Design ChatGPT", "Design an LLM inference platform", "Design the API behind a chat assistant with rate limits."</p>
+<p><strong>Scope</strong>
+- Functional: send a message, stream the reply token by token, keep conversation history, support several models, per-org rate limits and usage billing.
+- Out of scope: training, the model itself, safety classifier internals (treat as a service you call).
+- Non-functional: time to first token (TTFT) p50 under ~1 s, steady token streaming, high GPU utilization (GPUs are the cost), graceful overload.</p>
+<p><strong>Numbers (derive live)</strong>
+- Assume 10M daily active users x 10 messages = 10^8 messages/day = ~1K messages/s average, ~3K peak.
+- Assume ~1K input tokens (history plus prompt) and ~300 output tokens per message.
+- Use the Section 5 KV math: ~380 concurrent 4K sequences per 8-GPU node for a 70B-class model. If a reply streams for ~10 s, 3K msgs/s x 10 s = 30K concurrent sequences / ~380 = <strong>~80 nodes</strong> at peak, before headroom. Say "order of 100 nodes for this one model", then note the real number depends on the model, quantization and context length.</p>
+<p><strong>High level</strong></p>
+<pre><code>client --SSE/WebSocket--&gt; API gateway (auth)
+                              |
+                         rate limiter (tokens/min per org, estimate then reconcile)
+                              |
+                         request router (model, region, pool capacity, priority tier)
+                              |
+                 +------------+-------------+
+                 |  inference pool (per model)|
+                 |  scheduler w/ continuous   |
+                 |  batching, paged KV cache, |
+                 |  prefix cache              |
+                 +------------+-------------+
+                              | tokens stream back via router to client
+                              v
+   conversation store (append messages)     usage events -&gt; stream -&gt; metering (idempotent by request_id) -&gt; billing
+</code></pre>
+<p><strong>Deep dive 1: the inference scheduler (where GPU cost is decided)</strong>
+- <strong>Continuous batching:</strong> add new sequences to the running batch at every decode step instead of waiting for the batch to finish. Keeps GPUs busy with variable-length outputs.
+- <strong>Prefill vs decode:</strong> prefill (processing the prompt) is compute-bound; decode (one token at a time) is memory-bandwidth-bound. Long prompts stall decodes for everyone; options are chunked prefill, or separate prefill and decode pools.
+- <strong>Prefix caching:</strong> system prompts and earlier conversation turns repeat; reuse their KV cache instead of recomputing. Route a conversation back to the node that holds its prefix when possible (sticky routing, with fallback).
+- <strong>Admission control:</strong> admit a request only if KV memory exists for it; otherwise queue with a deadline. Shed lowest priority tier first; return 429 with retry-after.</p>
+<p><strong>Deep dive 2: rate limits and metering</strong>
+- You don't know output length up front. Charge an estimate at admission (input tokens + max_tokens), reconcile with actual tokens on completion. This is the allowance pattern from Section 6.
+- Metering: each completion emits a usage event keyed by request_id. Delivery is at-least-once; billing aggregation dedups by request_id so the effect is exactly once.
+- Distributed limiter across gateway nodes: local allowances per org per node, refilled from a central limiter; bounded over-admission.</p>
+<p><strong>Failure modes</strong>
+- GPU node dies mid-stream: the client sees the stream break; the client or router retries the generation on another node. Regenerating is safe because generation has no side effects, but metering must not double-bill (bill only completed request_ids, or bill the partial once).
+- Model rollout: new weights to a canary pool, shadow traffic, eval gates (quality and safety regression suites), then ramp. Keep the old pool warm for rollback because loading 140 GB of weights takes minutes.
+- Region capacity crunch: router spills to another region if latency budget allows; otherwise degrade to a smaller model for free tier.</p>
+<p><strong>Operate and evolve</strong>
+- Metrics: TTFT p50/p99, inter-token latency, GPU utilization, KV cache hit rate, queue time, cost per 1K tokens, 429 rate by tier.
+- Where you'd concede: "I haven't operated a GPU fleet. I've run production LLM workloads through managed endpoints with routing, evals and per-run cost tracking. The scheduling ideas above are the part I'd lean on the team's experience for."</p>
+<hr />
+<h2>6. Deep-dive toolkit (the trade-offs to have ready)</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>The trade-off in one line</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Partitioning</td>
+<td>Hash for even load, range for scans; hot keys need splitting, local aggregation or replication.</td>
+</tr>
+<tr>
+<td>Replication</td>
+<td>Sync = no data loss, higher write latency; async = fast, RPO greater than zero.</td>
+</tr>
+<tr>
+<td>Consistency</td>
+<td>Strong where money or uniqueness lives; eventual everywhere you can tolerate staleness, with a stated bound.</td>
+</tr>
+<tr>
+<td>Caching</td>
+<td>Cache-aside is simple; write-through keeps it fresh; always state TTL, invalidation, and thundering-herd protection (request coalescing).</td>
+</tr>
+<tr>
+<td>Fan-out</td>
+<td>Write = fast reads, expensive for celebrities; read = cheap writes, slow reads; hybrid by follower count.</td>
+</tr>
+<tr>
+<td>Queues</td>
+<td>Decouple and absorb spikes; cost is latency and the need for idempotent consumers and dead-letter handling.</td>
+</tr>
+<tr>
+<td>Delivery semantics</td>
+<td>At-least-once plus idempotency key = exactly-once effect. Outbox pattern for DB write plus event publish.</td>
+</tr>
+<tr>
+<td>Backpressure</td>
+<td>Bounded queues, load shedding by priority, 429 with retry-after; unbounded queues just move the outage.</td>
+</tr>
+<tr>
+<td>IDs</td>
+<td>Snowflake-style (time + machine + sequence) for sortable unique IDs without coordination.</td>
+</tr>
+<tr>
+<td>Real-time collab</td>
+<td>OT needs a central sequencer, simpler to reason about; CRDT works offline and peer-to-peer, heavier metadata.</td>
+</tr>
+<tr>
+<td>Leader election</td>
+<td>Use a consensus store (ZooKeeper/etcd-class) and fencing tokens; never trust a lease without a fence.</td>
+</tr>
+<tr>
+<td>Multi-region</td>
+<td>Home region per record is the simplest correct answer; active-active needs a conflict strategy you can name.</td>
+</tr>
+</tbody>
+</table></div>
+

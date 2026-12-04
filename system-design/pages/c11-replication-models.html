@@ -1,0 +1,95 @@
+<h1>11. Replication Models</h1>
+<blockquote>
+<p>Keep copies of data on several machines for durability, availability and read scale. The model decides who accepts writes and what happens when copies disagree.</p>
+</blockquote>
+<h2>The three models</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Writes go to</th>
+<th>Pros</th>
+<th>Cons</th>
+<th>Examples</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Single leader</strong></td>
+<td>one leader per partition, followers copy its log</td>
+<td>simple, no write conflicts</td>
+<td>failover needed; leader is write bottleneck</td>
+<td>Postgres, MySQL, Kafka partitions, most Raft systems</td>
+</tr>
+<tr>
+<td><strong>Multi-leader</strong></td>
+<td>a leader in each region / device</td>
+<td>local writes, survives region loss</td>
+<td><strong>write conflicts</strong> to resolve</td>
+<td>multi-region active-active, offline clients, CRDT apps</td>
+</tr>
+<tr>
+<td><strong>Leaderless</strong></td>
+<td>client (or coordinator) writes to several replicas</td>
+<td>no failover, tolerant of slow nodes</td>
+<td>quorum tuning, read repair, conflicts</td>
+<td>Dynamo, Cassandra, Riak</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Sync vs async</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>Synchronous</th>
+<th>Asynchronous</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Write latency</td>
+<td>waits for replica(s)</td>
+<td>leader only</td>
+</tr>
+<tr>
+<td>Data loss on leader failure</td>
+<td>none (RPO = 0)</td>
+<td>recent writes lost (RPO &gt; 0)</td>
+</tr>
+<tr>
+<td>Availability</td>
+<td>a slow replica slows writes</td>
+<td>unaffected</td>
+</tr>
+</tbody>
+</table></div>
+<p>Common middle ground: <strong>semi-sync</strong> (one replica sync, rest async) or quorum commit (Raft majority).</p>
+<h2>Replication lag problems (single leader, async followers)</h2>
+<ul>
+<li><strong>Read-your-writes:</strong> user posts, then reads a follower that hasn't caught up and the post is missing. Fix: read own data from leader for a short window, or track a version and wait.</li>
+<li><strong>Monotonic reads:</strong> two requests hit different followers, data appears then disappears. Fix: pin a user to one replica.</li>
+<li><strong>Consistent prefix:</strong> reply seen before the question. Fix: keep causally related writes in one partition.</li>
+</ul>
+<h2>Failover pitfalls</h2>
+<ul>
+<li><strong>Split brain:</strong> two nodes think they're leader. Fix with consensus-based election and fencing (<a href="#c04-lease-and-fencing-token">04</a>).</li>
+<li>New leader may lack the old leader's last async writes; those writes are discarded (and any ids reused can clash).</li>
+<li>Timeout tuning: too short causes flapping failovers, too long means long outages.</li>
+</ul>
+<h2>Conflict resolution (multi-leader / leaderless)</h2>
+<p>LWW, version vectors with app merge, or CRDTs (<a href="#c15-lww-and-vector-clocks">15</a>, <a href="#c21-crdt">21</a>). Or avoid conflicts: route all writes for a record to its <strong>home</strong> leader.</p>
+<h2>Interview script</h2>
+<ul>
+<li>"Single leader per shard with synchronous replication to one replica in another zone, so zone loss loses nothing; cross-region is async with a stated RPO of a few seconds."</li>
+<li><strong>Probe:</strong> "User doesn't see their own post?" Read-your-writes: route their reads to the leader for a few seconds after a write.</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c12-quorums">12 Quorums</a>, <a href="#c16-consensus-raft-paxos">16 Consensus</a>, <a href="#c18-consistency-levels">18 Consistency levels</a>, <a href="#c48-rpo-and-rto">48 RPO/RTO</a></p>
+<h2>References</h2>
+<ul>
+<li>Martin Kleppmann, Designing Data-Intensive Applications, chapter 5 Replication: https://dataintensive.net/</li>
+<li>PostgreSQL documentation, High Availability, Load Balancing, and Replication: https://www.postgresql.org/docs/current/high-availability.html</li>
+<li>DeCandia et al., Dynamo (SOSP 2007): https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf</li>
+<li>Microsoft Learn, Consistency levels in Azure Cosmos DB: https://learn.microsoft.com/en-us/azure/cosmos-db/consistency-levels</li>
+</ul>

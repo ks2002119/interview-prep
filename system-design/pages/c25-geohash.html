@@ -1,0 +1,90 @@
+<h1>25. Geohash</h1>
+<blockquote>
+<p>Encode latitude/longitude into a short string by repeatedly halving the world. Points that share a longer prefix are (usually) closer, so a plain string index can answer proximity queries.</p>
+</blockquote>
+<h2>How it's built</h2>
+<ol>
+<li>Start with longitude range [-180, 180] and latitude range [-90, 90].</li>
+<li>Alternate: longitude bit, latitude bit, longitude bit... Each bit says "upper half (1) or lower half (0)" and halves that range.</li>
+<li>Group bits in 5s and encode in base32 (<code>0123456789bcdefghjkmnpqrstuvwxyz</code>).
+This interleaving is a <strong>Z-order (Morton) curve</strong>.</li>
+</ol>
+<h2>Precision (cell size at the equator)</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Length</th>
+<th>Approx cell size</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4</td>
+<td>39 km × 19.5 km</td>
+</tr>
+<tr>
+<td>5</td>
+<td>4.9 km × 4.9 km</td>
+</tr>
+<tr>
+<td><strong>6</strong></td>
+<td><strong>1.2 km × 0.61 km</strong></td>
+</tr>
+<tr>
+<td>7</td>
+<td>153 m × 153 m</td>
+</tr>
+<tr>
+<td>8</td>
+<td>38 m × 19 m</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Proximity query</h2>
+<pre><code>1. g = geohash(user, precision chosen so cell ≈ search radius)
+2. candidates = points with prefix g  +  points in the 8 neighbouring cells
+3. compute exact distance, filter by radius, sort
+</code></pre>
+<p>Always include <strong>neighbours</strong>: two points a metre apart across a cell boundary can have completely different prefixes (e.g., across the equator or prime meridian, or at Z-curve jumps).</p>
+<h2>Storage</h2>
+<ul>
+<li>Store the geohash as an indexed column/sort key; query <code>WHERE geohash LIKE 'gcpvj%'</code> or range scan.</li>
+<li>Redis GEO stores a 52-bit geohash as a sorted-set score; <code>GEOSEARCH</code> does the neighbour search for you.</li>
+<li>Elasticsearch / OpenSearch: <code>geohash_grid</code> aggregation for map clustering.</li>
+</ul>
+<h2>Pros and cons</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Pros</th>
+<th>Cons</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Works in any DB with a string/number index</td>
+<td>fixed cell sizes, poor in very dense or very sparse areas</td>
+</tr>
+<tr>
+<td>Easy sharding by prefix</td>
+<td>boundary effects need neighbour queries</td>
+</tr>
+<tr>
+<td>Human-readable, hierarchical</td>
+<td>cells distort toward the poles</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Interview script</h2>
+<ul>
+<li>"Restaurants are indexed by 6-character geohash; a search queries the user's cell plus its 8 neighbours, then filters by exact distance. For uneven density I'd use a quadtree or S2."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c26-quadtree">26 Quadtree</a>, <a href="#c27-s2-and-h3">27 S2/H3</a>, <a href="#c09-sharding">09 Sharding</a></p>
+<h2>References</h2>
+<ul>
+<li>Geohash: https://en.wikipedia.org/wiki/Geohash</li>
+<li>geohash.org (original service by Gustavo Niemeyer): http://geohash.org/</li>
+<li>Redis docs, Geospatial: https://redis.io/docs/latest/develop/data-types/geospatial/</li>
+<li>Z-order curve: https://en.wikipedia.org/wiki/Z-order_curve</li>
+</ul>

@@ -1,0 +1,67 @@
+<h1>44. Prefill vs Decode</h1>
+<blockquote>
+<p>LLM inference has two phases with opposite bottlenecks. <strong>Prefill</strong> processes the whole prompt in parallel and is compute-bound. <strong>Decode</strong> generates one token at a time and is memory-bandwidth-bound.</p>
+</blockquote>
+<h2>The two phases</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>Prefill</th>
+<th>Decode</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Work</td>
+<td>all prompt tokens in one forward pass</td>
+<td>one token per sequence per step</td>
+</tr>
+<tr>
+<td>Bottleneck</td>
+<td><strong>compute</strong> (FLOPs)</td>
+<td><strong>memory bandwidth</strong> (read all weights + KV cache every step)</td>
+</tr>
+<tr>
+<td>Latency metric</td>
+<td><strong>TTFT</strong> (time to first token)</td>
+<td><strong>TPOT / ITL</strong> (time per output token), tokens/s</td>
+</tr>
+<tr>
+<td>Scales with</td>
+<td>prompt length</td>
+<td>output length × batch</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Why decode is memory-bound</h2>
+<p>Each decode step for a batch must read the full model weights (~140 GB for 70B FP16) from HBM. At ~3.3 TB/s (H100 SXM), that's ~40 ms per step for one GPU's share if run alone, regardless of batch size up to a point. <strong>Batching many sequences</strong> amortizes the weight read: 1 sequence or 64 sequences cost almost the same time per step, so throughput rises nearly linearly until compute or KV memory runs out.</p>
+<h2>Interference</h2>
+<p>A long prefill (e.g., a 30K-token RAG prompt) entering a batch stalls every decoding sequence for that step: users see a pause mid-stream.
+<strong>Fixes:</strong>
+- <strong>Chunked prefill</strong> (Sarathi-Serve): split long prefills into chunks mixed with decode steps, bounding the stall.
+- <strong>Disaggregated serving</strong> (DistServe, Splitwise, used in production by several providers): separate GPU pools for prefill and decode; transfer the KV cache between them. Each pool is sized and tuned for its own bottleneck and SLO.</p>
+<h2>SLO design</h2>
+<ul>
+<li>Interactive chat: TTFT p95 &lt; ~1 s, TPOT &lt; ~50 ms (faster than reading speed, ~20 tok/s).</li>
+<li>Batch/offline jobs: maximize throughput, relax latency; run them on spare capacity at lower priority.</li>
+</ul>
+<h2>Capacity planning sketch</h2>
+<pre><code>requests/s × avg prompt tokens   -&gt; prefill FLOPs/s needed
+concurrent streams × context len -&gt; KV memory needed
+concurrent streams / batch size  -&gt; decode replicas
+</code></pre>
+<h2>Interview script</h2>
+<ul>
+<li>"Prefill is compute-bound and drives time-to-first-token; decode is bandwidth-bound, so we batch aggressively. To stop long RAG prompts stalling streams, I'd use chunked prefill, or at scale separate prefill and decode pools with KV transfer."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c43-kv-cache">43 KV cache</a>, <a href="#c45-llm-serving-optimizations">45 Serving optimizations</a>, <a href="#c47-sli-slo-error-budget">47 SLOs</a></p>
+<h2>References</h2>
+<ul>
+<li>Zhong et al., DistServe: Disaggregating Prefill and Decoding for Goodput-optimized LLM Serving (OSDI 2024): https://arxiv.org/abs/2401.09670</li>
+<li>Patel et al., Splitwise: Efficient Generative LLM Inference Using Phase Splitting: https://arxiv.org/abs/2311.18677</li>
+<li>Agrawal et al., Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve (chunked prefill): https://arxiv.org/abs/2403.02310</li>
+<li>Databricks, LLM Inference Performance Engineering: Best Practices: https://www.databricks.com/blog/llm-inference-performance-engineering-best-practices</li>
+<li>NVIDIA Technical Blog, Mastering LLM Techniques: Inference Optimization: https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/</li>
+</ul>

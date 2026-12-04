@@ -1,0 +1,55 @@
+<h1>07. Reconciliation and the "Effect Unknown" State</h1>
+<blockquote>
+<p>When a call that causes a side effect times out, the outcome is <strong>unknown</strong>, not failed. Resolve it by asking the source of truth, never by blindly repeating the side effect.</p>
+</blockquote>
+<h2>Three outcomes, not two</h2>
+<pre><code>call provider.charge()
+  -&gt; 2xx           : succeeded
+  -&gt; 4xx (decline) : failed, safe to report
+  -&gt; timeout / 5xx / connection reset : UNKNOWN  &lt;- the request may have been executed
+</code></pre>
+<p>Treating UNKNOWN as failed and retrying without an idempotency key = double charge. Treating it as success = free goods.</p>
+<h2>Handling UNKNOWN</h2>
+<ol>
+<li>Persist the operation <strong>before</strong> calling out, in state <code>pending</code> with your idempotency key.</li>
+<li>On timeout, move to <code>unknown</code>. Do not show "failed" to the user; show "processing".</li>
+<li>Resolve by:
+   - <strong>Retrying with the same idempotency key</strong> (if the provider supports it: the provider returns the original result).
+   - <strong>Querying status</strong> by your reference id.
+   - <strong>Waiting for the webhook</strong> / async notification.</li>
+<li>A sweeper job resolves anything stuck in <code>pending</code>/<code>unknown</code> past a threshold.</li>
+<li>Only then move to <code>succeeded</code> / <code>failed</code> and post ledger entries.</li>
+</ol>
+<h2>State machine (payments)</h2>
+<pre><code>created -&gt; pending -&gt; authorized -&gt; captured -&gt; settled
+              \-&gt; unknown -&gt; (resolve) -&gt; authorized | failed
+              \-&gt; failed
+</code></pre>
+<p>Transitions are conditional writes, so duplicate webhooks or retries are harmless.</p>
+<h2>Reconciliation</h2>
+<ul>
+<li><strong>What:</strong> periodically compare <strong>your records</strong> with <strong>an external authoritative record</strong> (provider settlement report, bank statement) line by line.</li>
+<li><strong>Matching key:</strong> your reference id / idempotency key carried through the provider.</li>
+<li><strong>Classify breaks:</strong> missing on our side, missing on theirs, amount mismatch, status mismatch.</li>
+<li><strong>Output:</strong> auto-fix known patterns (late webhook) by posting corrective ledger entries; queue the rest for humans.</li>
+<li>Runs daily (settlement files) plus near-real-time for stuck states.</li>
+</ul>
+<h2>Webhooks</h2>
+<ul>
+<li>Delivered at least once and possibly out of order: dedupe by event id and apply only valid state transitions.</li>
+<li>Verify signatures; respond 2xx fast and process asynchronously.</li>
+</ul>
+<h2>Interview script</h2>
+<ul>
+<li>"A provider timeout leaves the payment in an <code>unknown</code> state. We resolve it with the same idempotency key, a status query or the webhook, and a daily reconciliation against the settlement file catches anything left."</li>
+<li>Generalises to any side effect: emails, LLM tool calls, infrastructure provisioning.</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c01-idempotency-key">01 Idempotency key</a>, <a href="#c06-double-entry-ledger">06 Double-entry ledger</a>, <a href="#c38-load-shedding-circuit-breaker-retries">38 Retries</a></p>
+<h2>References</h2>
+<ul>
+<li>Stripe Engineering, Designing robust and predictable APIs with idempotency: https://stripe.com/blog/idempotency</li>
+<li>Stripe docs, Receive Stripe events in your webhook endpoint (duplicates, ordering, signatures): https://docs.stripe.com/webhooks</li>
+<li>Stripe Engineering, Ledger (data quality and reconciliation): https://stripe.com/blog/ledger-stripe-system-for-tracking-and-validating-money-movement</li>
+<li>AWS Builders' Library, Timeouts, retries, and backoff with jitter: https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/</li>
+</ul>

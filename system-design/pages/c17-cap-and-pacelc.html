@@ -1,0 +1,79 @@
+<h1>17. CAP and PACELC</h1>
+<blockquote>
+<p>CAP: during a network <strong>partition</strong>, a system must choose between <strong>consistency</strong> (refuse some requests) and <strong>availability</strong> (answer with possibly stale data). PACELC adds: <strong>else</strong>, in normal operation, the trade-off is <strong>latency vs consistency</strong>.</p>
+</blockquote>
+<h2>CAP precisely</h2>
+<ul>
+<li><strong>C</strong> = linearizability (every read sees the latest write).</li>
+<li><strong>A</strong> = every request to a non-failed node gets a non-error response.</li>
+<li><strong>P</strong> = the network can drop messages between nodes.</li>
+<li>Partitions <strong>will</strong> happen, so P isn't optional. The real choice: when partitioned, <strong>CP</strong> (reject/timeout on the minority side) or <strong>AP</strong> (serve both sides, reconcile later).</li>
+</ul>
+<pre><code>Region 1  ----X----  Region 2      (link down)
+CP: only the side with the leader/majority accepts writes.
+AP: both sides accept writes, conflicts resolved after the link heals.
+</code></pre>
+<h2>PACELC</h2>
+<p><strong>If P</strong>artition: choose <strong>A</strong> or <strong>C</strong>. <strong>E</strong>lse: choose <strong>L</strong>atency or <strong>C</strong>onsistency.
+- The <strong>else</strong> branch matters every day: synchronous cross-region replication costs ~100 ms per write even with no failure.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>System</th>
+<th>Partition</th>
+<th>Else</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dynamo, Cassandra (default)</td>
+<td>A</td>
+<td>L</td>
+<td>tunable per request</td>
+</tr>
+<tr>
+<td>Spanner, CockroachDB</td>
+<td>C</td>
+<td>C</td>
+<td>pays latency for consistency</td>
+</tr>
+<tr>
+<td>Single-leader async replicas</td>
+<td>C (for writes)</td>
+<td>L (stale reads)</td>
+<td></td>
+</tr>
+<tr>
+<td>Cosmos DB</td>
+<td>tunable across 5 levels</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2>How to use it in an interview</h2>
+<p>Decide <strong>per feature</strong>, not per system:
+| Feature | Choice | Why |
+|---|---|---|
+| Likes, view counts, feeds, presence | AP / L | staleness is harmless |
+| Payments, inventory, seat booking, usernames | CP / C | wrong answer costs money or trust |
+| Chat messages | C within a conversation (one owner), A for presence | ordering matters, presence doesn't |</p>
+<h2>Caveats</h2>
+<ul>
+<li>Kleppmann argues "CP/AP" labels are misleading for real databases, which often provide neither strict C nor strict A. Prefer naming the actual guarantee (linearizable, read-your-writes, eventual).</li>
+<li>CAP says nothing about latency or partial failures; PACELC and consistency models (<a href="#c18-consistency-levels">18</a>) are more useful day to day.</li>
+</ul>
+<h2>Interview script</h2>
+<ul>
+<li>"Inventory decrements are CP: during a partition the minority side rejects purchases rather than oversell. The product catalog is AP from caches."</li>
+</ul>
+<h2>Related</h2>
+<p><a href="#c18-consistency-levels">18 Consistency levels</a>, <a href="#c16-consensus-raft-paxos">16 Consensus</a>, <a href="#c11-replication-models">11 Replication</a></p>
+<h2>References</h2>
+<ul>
+<li>Eric Brewer, CAP Twelve Years Later: How the "Rules" Have Changed (InfoQ / IEEE Computer 2012): https://www.infoq.com/articles/cap-twelve-years-later-how-the-rules-have-changed/</li>
+<li>Gilbert and Lynch, Brewer's Conjecture and the Feasibility of Consistent, Available, Partition-Tolerant Web Services: https://users.ece.cmu.edu/~adrian/731-sp04/readings/GL-cap.pdf</li>
+<li>Daniel Abadi, Consistency Tradeoffs in Modern Distributed Database System Design (PACELC): https://www.cs.umd.edu/~abadi/papers/abadi-pacelc.pdf</li>
+<li>Martin Kleppmann, Please stop calling databases CP or AP: https://martin.kleppmann.com/2015/05/11/please-stop-calling-databases-cp-or-ap.html</li>
+</ul>
