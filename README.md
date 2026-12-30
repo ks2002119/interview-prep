@@ -5,6 +5,7 @@ Personal study guides, hosted with GitHub Pages: https://ks2002119.github.io/int
 - [`dsa/`](dsa/) is the built DSA patterns site (served at `/dsa/`).
 - [`system-design/`](system-design/) is the system design site (served at `/system-design/`).
 - [`source/dsa/`](source/dsa/) has the same content as markdown, readable on GitHub, plus the generator in `source/dsa/tools/`.
+- [`source/daily/`](source/daily/) has short daily lessons: one topic, a diagram, an exercise with answers and recall questions.
 
 ## DSA patterns
 
