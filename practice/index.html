@@ -1,0 +1,26 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Interview Prep · Python practice</title>
+<link rel=stylesheet href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.css">
+<link rel=stylesheet href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/theme/material-palenight.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef1f5;color:#17243a;font:16px/1.55 system-ui}header,nav,footer{display:flex;align-items:center;gap:14px;padding:14px 22px}header{background:white;border-bottom:1px solid #dce1e9}strong{font-size:22px;letter-spacing:-1px}strong i{color:#235fe0}button,select{font:600 14px system-ui;border:1px solid #d7deea;background:white;color:inherit;border-radius:8px;padding:10px 14px;cursor:pointer}button:disabled{opacity:.55;cursor:default}.primary{background:#245de8;color:white;border-color:transparent}time{font:bold 19px monospace;margin-left:auto}main{display:grid;grid-template-columns:39% 1fr;height:calc(100dvh - 73px);padding:16px;gap:16px}article,section,dialog{background:white;border:1px solid #dce1e9;border-radius:14px;overflow:auto}article{padding:26px}h1{font-size:29px;line-height:1.17;letter-spacing:-1px;margin:15px 0}small{font-weight:600;color:#53647f}b{color:#225bc9;font-size:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.65 monospace;background:#f2f5fa;border-radius:8px;padding:13px}section{display:grid;grid-template-rows:auto minmax(230px,1fr) auto minmax(120px,25%);min-width:0}nav{background:#222739;color:#fff;font:15px monospace}nav button{color:#e2e9ff;background:transparent;border-color:#48526b;margin-left:auto}.CodeMirror,textarea{height:100%;width:100%;font:16px/1.7 monospace;padding-top:12px}footer{border-bottom:1px solid #ddd}#out{margin:0;background:white;padding:15px 22px}dialog{width:min(620px,95%);color:inherit;padding:24px}dialog::backdrop{background:#14213c80}#history{margin-left:auto}#solution{margin-top:15px} @media(max-width:800px){main{display:block;height:auto;padding:8px}section{margin-top:10px;height:680px}header,footer{flex-wrap:wrap;padding:10px;gap:8px}article{padding:18px}strong{font-size:18px}}
+
+.primary{background:#006150}strong i,b,a{color:#006150}body{background:#f4f8f5}
+header{flex-wrap:wrap;gap:9px}header a{text-decoration:none}
+dialog{width:min(820px,96%);max-height:88dvh}
+dialog button{margin:4px}summary{cursor:pointer;font-weight:600}
+.cells{display:flex;gap:5px;margin:18px 0;flex-wrap:wrap}
+.cells span{padding:10px;border-radius:6px;background:#eef1f5;font:18px monospace}
+.cells .active{background:#00463c;color:white}
+.cells .current{background:#ff846f;color:#14201c}
+.review{display:flex;align-items:center;flex-wrap:wrap;gap:6px;border-top:1px solid #ddd;padding:9px 0}
+.review a{flex:1;min-width:160px}
+@media(max-width:1100px){main{height:auto}section{height:720px}footer{flex-wrap:wrap}}
+</style>
+<header><a href="../"><strong><i>//</i> Prep</strong></a>
+<button id="learn">Learn</button><button id="progress">Progress</button><button id="mock">Mock interview</button><select id=question aria-label="Select question"><option>01 · First unique character</option><option>02 · Longest distinct substring</option></select><button id=history>Attempts</button><time>15:00</time><button class=primary id=start>Start timer</button></header><dialog id="panel"><button style="float:right" onclick="this.parentElement.close()">Close</button><div id="content"></div></dialog>
+<main><article><b id=level></b><h1 id=title></h1><p id=prompt></p><h3>Examples</h3><div id=examples></div><h3>Constraints</h3><p id=limits></p><small id=extra></small><div id=solution></div></article>
+<section><nav>solution.py · Python 3 <button id=reset>Reset code</button></nav><textarea id=code aria-label="Python code"></textarea><footer><strong style="font-size:17px">Console</strong><small id=status>Loading Python…</small><button id=run style="margin-left:auto">Run examples</button><button class=primary id=submit>Submit</button></footer><pre id=out aria-live=polite></pre></section></main>
+<dialog id="log"><button style="float:right" onclick="this.parentElement.close()">Close</button><h2>Attempts</h2><div id=records></div></dialog>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/python/python.js"></script>
+<script src="app.js"></script><script src="lab.js"></script></html>
