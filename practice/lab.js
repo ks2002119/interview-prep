@@ -79,54 +79,59 @@ $('learn').onclick=()=>{
     $('advanced').append(link,document.createElement('br'))
   }
 }
-const reviews=()=>JSON.parse(localStorage.getItem('prep-reviews')||'{}')
+const reviews=()=>JSON.parse(practiceStorage.getItem('prep-reviews')||'{}')
 function rate(id,passed){
   const data=reviews()
   const level=passed?Math.min(4,(data[id]?.level||0)+1):0
   const date=new Date()
   date.setDate(date.getDate()+[1,1,3,7,14][level])
   data[id]={level,due:date.getTime()}
-  localStorage.setItem('prep-reviews',JSON.stringify(data))
+  practiceStorage.setItem('prep-reviews',JSON.stringify(data))
 }
 window.addEventListener('graded',event=>rate(q.title,event.detail===8))
-async function dashboard(){
-  show('<h2>Progress & revision</h2><p>Loading study plan…</p>')
-  const data=reviews()
-  const items=questions.map(item=>({name:item.title,topic:'Lab'}))
-  try{
-    const response=await fetch('../dsa/pages/study-plan.html')
-    if(!response.ok) throw Error()
-    const page=new DOMParser().parseFromString(await response.text(),'text/html')
-    for(const row of page.querySelectorAll('tbody tr')){
-      for(const link of row.querySelectorAll('a[href^="https://leetcode.com/problems/"]')){
-        if(!items.some(item=>item.url===link.href)) items.push({name:link.textContent,url:link.href,topic:row.cells[0].textContent})
+function dashboard() {
+  const data = reviews()
+  const tracked = Object.values(data)
+  const due = tracked.filter(r => r.due <= Date.now()).length
+  const mastered = tracked.filter(r => r.level === 4).length
+  show(`<h2>Progress & revision</h2>
+    <b>${tracked.length} tracked · ${due} due · ${mastered} mastered</b>
+    <p>65 core problems and 4 warm-ups. Pass all eight tests to advance through reviews at 1, 3, 7 and 14 days. A missed problem returns tomorrow.</p>
+    <input id="filter" type="search" placeholder="Search by number, title or topic" aria-label="Filter problems">
+    <div id="queue"></div>`)
+  const items = questions.map((item,index)=>({item,index,review:data[item.title]}))
+  items.sort((a,b)=>(a.review?.due||Infinity)-(b.review?.due||Infinity))
+  function render() {
+    const query = $('filter').value.trim().toLowerCase()
+    $('queue').replaceChildren()
+    for (const {item,index,review} of items) {
+      const title = (item.id ? item.id+' · ' : '')+item.title
+      const topic = item.topic || 'Warm-up'
+      if (!(title+' '+topic).toLowerCase().includes(query)) continue
+      const row = document.createElement('div')
+      row.className = 'review'
+      const link = document.createElement('a')
+      link.textContent = title
+      link.href = '#'+(item.id || 'drill-'+index)
+      link.onclick = event => {
+        event.preventDefault()
+        panel.close()
+        $('question').selectedIndex = index
+        load()
       }
+      const label = document.createElement('small')
+      label.textContent = topic
+      if (review) {
+        const date = review.due<=Date.now() ? 'Due now' : new Date(review.due).toLocaleDateString()
+        label.textContent += ' · '+review.level+'/4 · '+date
+      }
+      row.append(link,label)
+      $('queue').append(row)
     }
-  } catch {items[0].topic='Lab · Core list unavailable'}
-  if(!panel.open || !content.querySelector('p')?.textContent.includes('Loading study')) return
-  const tracked=Object.values(data)
-  show('<h2>Progress & revision</h2><b>'+tracked.length+' tracked · '+tracked.filter(r=>r.due<=Date.now()).length+' due · '+tracked.filter(r=>r.level===4).length+' mastered</b><p>Pass independently to review in 1, 3, 7 and 14 days. A retry returns tomorrow. Lab scores update automatically. Rate external exercises after solving them.</p><div id="queue"></div>')
-  items.sort((a,b)=>(data[a.name]?.due||Infinity)-(data[b.name]?.due||Infinity))
-  for(const item of items){
-    const row=document.createElement('div')
-    row.className='review'
-    const link=document.createElement('a')
-    link.textContent=item.name
-    link.href=item.url||'#'
-    if(item.url){link.target='_blank';link.rel='noopener'}
-    else link.onclick=e=>{e.preventDefault();panel.close();$('question').selectedIndex=questions.findIndex(v=>v.title===item.name);load()}
-    const label=document.createElement('small')
-    const r=data[item.name]
-    label.textContent=item.topic+(r?' · '+r.level+'/4 · '+(r.due<=Date.now()?'Due now':new Date(r.due).toLocaleDateString()):'')
-    row.append(link,label)
-    if(item.url) for(const action of ['Retry','Solved']){
-      const button=document.createElement('button')
-      button.textContent=action
-      button.onclick=()=>{rate(item.name,action==='Solved');dashboard()}
-      row.append(button)
-    }
-    $('queue').append(row)
+    if (!$('queue').childElementCount) $('queue').textContent='No matches'
   }
+  $('filter').oninput = render
+  render()
 }
 $('progress').onclick=dashboard
 $('mock').onclick=()=>{

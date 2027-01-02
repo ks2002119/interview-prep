@@ -15,12 +15,17 @@ dialog button{margin:4px}summary{cursor:pointer;font-weight:600}
 .review{display:flex;align-items:center;flex-wrap:wrap;gap:6px;border-top:1px solid #ddd;padding:9px 0}
 .review a{flex:1;min-width:160px}
 @media(max-width:1100px){main{height:auto}section{height:720px}footer{flex-wrap:wrap}}
+#question{max-width:min(320px,90vw)}
+#starter-info{font-size:14px;color:#435168}
+#examples pre{white-space:pre-wrap;overflow-wrap:anywhere}
+#queue .review a{min-width:200px}
+#filter{width:100%;padding:10px;border:1px solid #aebfbb;border-radius:8px;font:inherit}
 </style>
 <header><a href="../"><strong><i>//</i> Prep</strong></a>
 <button id="learn">Learn</button><button id="progress">Progress</button><button id="mock">Mock interview</button><select id=question aria-label="Select question"><option>01 · First unique character</option><option>02 · Longest distinct substring</option></select><button id=history>Attempts</button><time>15:00</time><button class=primary id=start>Start timer</button></header><dialog id="panel"><button style="float:right" onclick="this.parentElement.close()">Close</button><div id="content"></div></dialog>
-<main><article><b id=level></b><h1 id=title></h1><p id=prompt></p><h3>Examples</h3><div id=examples></div><h3>Constraints</h3><p id=limits></p><small id=extra></small><div id=solution></div></article>
+<main><article><b id=level></b><h1 id=title></h1><p id=prompt></p><p id="starter-info"></p><h3>Examples</h3><div id=examples></div><h3>Constraints</h3><p id=limits></p><small id=extra></small><div id=solution></div></article>
 <section><nav>solution.py · Python 3 <button id=reset>Reset code</button></nav><textarea id=code aria-label="Python code"></textarea><footer><strong style="font-size:17px">Console</strong><small id=status>Loading Python…</small><button id=run style="margin-left:auto">Run examples</button><button class=primary id=submit>Submit</button></footer><pre id=out aria-live=polite></pre></section></main>
 <dialog id="log"><button style="float:right" onclick="this.parentElement.close()">Close</button><h2>Attempts</h2><div id=records></div></dialog>
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/python/python.js"></script>
-<script src="app.js"></script><script src="lab.js"></script></html>
+<script src="bank.js"></script><script src="app.js?v=core1"></script><script src="lab.js?v=core1"></script></html>

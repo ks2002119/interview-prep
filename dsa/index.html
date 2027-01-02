@@ -162,6 +162,17 @@ async function show(){
     const i = order.indexOf(id), prev = order[i-1], next = order[i+1];
     const pager = `<div class="pager">${prev ? `<a href="#${prev}"><small>Previous</small>${esc(titleOf[prev])}</a>` : '<span></span>'}${next ? `<a href="#${next}" style="text-align:right"><small>Next</small>${esc(titleOf[next])}</a>` : ''}</div>`;
     $('#main').innerHTML = `<article class="doc">${body}${pager}</article>`;
+    if (id === 'study-plan') {
+      for (const link of document.querySelectorAll('#main tbody a[href^="https://leetcode.com/problems/"]')) {
+        const number = link.previousSibling?.textContent.match(/(\d+)\.\s*$/)?.[1];
+        if (!number) continue;
+        const practice = document.createElement('a');
+        practice.href = '../practice/#' + number;
+        practice.textContent = 'Practice';
+        practice.setAttribute('aria-label', 'Practice ' + link.textContent);
+        link.after(' (', practice, ')');
+      }
+    }
     document.title = `${titleOf[id]} · Prep`;
     window.scrollTo(0,0);
   } catch (e) {
